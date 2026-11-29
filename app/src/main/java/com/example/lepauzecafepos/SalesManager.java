@@ -38,6 +38,8 @@ import java.util.Map;
 
 public class SalesManager {
 
+    public static final String DEFAULT_CUSTOMER_NAME = "Aronymous Customer";
+
     public enum FilterRange {
         TODAY,
         YESTERDAY,
@@ -57,18 +59,26 @@ public class SalesManager {
         public final double amount;
         public final String label;
         public final String employeeName;
+        public final String customerName;
 
         public RecordEntry(long timestampMillis, double amount, String label) {
-            this(timestampMillis, amount, label, "Unassigned");
+            this(timestampMillis, amount, label, "Aronymous Employee", DEFAULT_CUSTOMER_NAME);
         }
 
         public RecordEntry(long timestampMillis, double amount, String label, String employeeName) {
+            this(timestampMillis, amount, label, employeeName, DEFAULT_CUSTOMER_NAME);
+        }
+
+        public RecordEntry(long timestampMillis, double amount, String label, String employeeName, String customerName) {
             this.timestampMillis = timestampMillis;
             this.amount = amount;
             this.label = label;
             this.employeeName = (employeeName == null || employeeName.trim().isEmpty())
                     ? "Unassigned"
                     : employeeName.trim();
+            this.customerName = (customerName == null || customerName.trim().isEmpty())
+                    ? DEFAULT_CUSTOMER_NAME
+                    : customerName.trim();
         }
     }
 
@@ -79,6 +89,15 @@ public class SalesManager {
 
         EmployeeSummary(String name) {
             this.name = name;
+        }
+    }
+
+    private static class CustomerSummary {
+        final String displayName;
+        double totalSpent;
+
+        CustomerSummary(String displayName) {
+            this.displayName = displayName;
         }
     }
 
@@ -124,6 +143,10 @@ public class SalesManager {
     // Employee Sales Views
     private TextView tvEmployeeSalesCount;
     private LinearLayout employeeSalesRowsContainer;
+
+    // Customer Sales Views
+    private TextView tvCustomerSalesCount;
+    private LinearLayout customerSalesRowsContainer;
 
     // Data
     private final List<RecordEntry> salesEntries = new ArrayList<RecordEntry>();
@@ -203,6 +226,9 @@ public class SalesManager {
         tvEmployeeSalesCount = rootView.findViewById(R.id.tvEmployeeSalesCount);
         employeeSalesRowsContainer = rootView.findViewById(R.id.employeeSalesRowsContainer);
 
+        tvCustomerSalesCount = rootView.findViewById(R.id.tvCustomerSalesCount);
+        customerSalesRowsContainer = rootView.findViewById(R.id.customerSalesRowsContainer);
+
         if (btnExportSalesReport != null) {
             styleRoundedView(btnExportSalesReport, "#DDD5C7", "#C9C1B1", 10f);
             btnExportSalesReport.setTextColor(Color.parseColor("#1A1F17"));
@@ -243,6 +269,11 @@ public class SalesManager {
         refreshAll();
     }
 
+    public void addSale(long timestampMillis, double amount, String label, String employeeName, String customerName) {
+        salesEntries.add(new RecordEntry(timestampMillis, amount, label, employeeName, customerName));
+        refreshAll();
+    }
+
     public void addExpense(long timestampMillis, double amount, String label) {
         expenseEntries.add(new RecordEntry(timestampMillis, amount, label));
         refreshAll();
@@ -260,22 +291,22 @@ public class SalesManager {
             Calendar tA1 = (Calendar) baseDay.clone();
             tA1.set(Calendar.HOUR_OF_DAY, 9);
             tA1.set(Calendar.MINUTE, 15);
-            salesEntries.add(new RecordEntry(tA1.getTimeInMillis(), 2450.0 + (dayOffset % 3) * 350.0, "Morning Shift", "Barista Aron"));
+            salesEntries.add(new RecordEntry(tA1.getTimeInMillis(), 2450.0 + (dayOffset % 3) * 350.0, "Morning Shift", "Barista Aron", "Albert James Mactal"));
 
             Calendar tA2 = (Calendar) baseDay.clone();
             tA2.set(Calendar.HOUR_OF_DAY, 12);
             tA2.set(Calendar.MINUTE, 30);
-            salesEntries.add(new RecordEntry(tA2.getTimeInMillis(), 1680.0, "Lunch Rush", "Barista Aron"));
+            salesEntries.add(new RecordEntry(tA2.getTimeInMillis(), 1680.0, "Lunch Rush", "Barista Aron", "Ryan Regalario"));
 
             Calendar tB = (Calendar) baseDay.clone();
             tB.set(Calendar.HOUR_OF_DAY, 15);
             tB.set(Calendar.MINUTE, 45);
-            salesEntries.add(new RecordEntry(tB.getTimeInMillis(), 3120.0 + (dayOffset % 4) * 250.0, "Afternoon Shift", "Barista Gian"));
+            salesEntries.add(new RecordEntry(tB.getTimeInMillis(), 3120.0 + (dayOffset % 4) * 250.0, "Afternoon Shift", "Barista Gian", ""));
 
             Calendar tC = (Calendar) baseDay.clone();
             tC.set(Calendar.HOUR_OF_DAY, 19);
             tC.set(Calendar.MINUTE, 10);
-            salesEntries.add(new RecordEntry(tC.getTimeInMillis(), 1890.0 + (dayOffset % 2) * 500.0, "Evening Shift", "Barista Ryan"));
+            salesEntries.add(new RecordEntry(tC.getTimeInMillis(), 1890.0 + (dayOffset % 2) * 500.0, "Evening Shift", "Barista Ryan", ""));
 
             // Daily Expenses
             Calendar exp1 = (Calendar) baseDay.clone();
@@ -355,6 +386,8 @@ public class SalesManager {
             }
         }
 
+        List<CustomerSummary> rankedCustomers = buildCustomerSummaryList(startMillis, endMillis);
+
         Map<String, double[]> bucketed = buildBucketedSeries(startMillis, endMillis);
         String rangeLabel = (tvSalesDateRange != null)
                 ? tvSalesDateRange.getText().toString()
@@ -376,7 +409,7 @@ public class SalesManager {
         sb.append("Prev Sales    : ").append(pesoFormat.format(previousSales)).append("\n");
         sb.append("Prev Expenses : ").append(pesoFormat.format(previousExpenses)).append("\n");
         sb.append("----------------------------------------\n");
-        sb.append("SALES BY EMPLOYEE\n");
+        sb.append("Employee Sales\n");
         if (rankedStaff.isEmpty()) {
             sb.append("  No employee sales in this filter.\n");
         } else {
@@ -387,6 +420,20 @@ public class SalesManager {
                         emp.name,
                         emp.orderCount,
                         pesoFormat.format(emp.totalSales)
+                ));
+            }
+        }
+        sb.append("----------------------------------------\n");
+        sb.append("Customer Sales\n");
+        if (rankedCustomers.isEmpty()) {
+            sb.append("  No customer sales in this filter.\n");
+        } else {
+            for (CustomerSummary cust : rankedCustomers) {
+                sb.append(String.format(
+                        Locale.getDefault(),
+                        "  %-20s | %s\n",
+                        cust.displayName,
+                        pesoFormat.format(cust.totalSpent)
                 ));
             }
         }
@@ -575,6 +622,7 @@ public class SalesManager {
 
         renderDonutChart(Math.max(0.0, netLeft), Math.max(0.0, currentExpenses));
         renderEmployeeSales(startMillis, endMillis);
+        renderCustomerSales(startMillis, endMillis);
 
         Map<String, double[]> bucketed = buildBucketedSeries(startMillis, endMillis);
         if (currentMode == DisplayMode.CHART) {
@@ -664,6 +712,92 @@ public class SalesManager {
 
             employeeSalesRowsContainer.addView(row);
             employeeSalesRowsContainer.addView(divider);
+        }
+    }
+
+    private List<CustomerSummary> buildCustomerSummaryList(long startMillis, long endMillis) {
+        Map<String, CustomerSummary> summaryMap = new LinkedHashMap<String, CustomerSummary>();
+        for (int i = 0; i < salesEntries.size(); i++) {
+            RecordEntry entry = salesEntries.get(i);
+            if (entry.timestampMillis >= startMillis && entry.timestampMillis <= endMillis) {
+                String rawName = (entry.customerName == null || entry.customerName.trim().isEmpty())
+                        ? DEFAULT_CUSTOMER_NAME
+                        : entry.customerName.trim();
+                String normalizedKey = rawName.toLowerCase(Locale.getDefault());
+
+                CustomerSummary summary = summaryMap.get(normalizedKey);
+                if (summary == null) {
+                    summary = new CustomerSummary(rawName);
+                    summaryMap.put(normalizedKey, summary);
+                }
+                summary.totalSpent += entry.amount;
+            }
+        }
+
+        List<CustomerSummary> rankedList = new ArrayList<CustomerSummary>(summaryMap.values());
+        for (int outer = 0; outer < rankedList.size(); outer++) {
+            for (int inner = outer + 1; inner < rankedList.size(); inner++) {
+                if (rankedList.get(inner).totalSpent > rankedList.get(outer).totalSpent) {
+                    CustomerSummary swap = rankedList.get(outer);
+                    rankedList.set(outer, rankedList.get(inner));
+                    rankedList.set(inner, swap);
+                }
+            }
+        }
+        return rankedList;
+    }
+
+    private void renderCustomerSales(long startMillis, long endMillis) {
+        if (customerSalesRowsContainer == null) {
+            return;
+        }
+        customerSalesRowsContainer.removeAllViews();
+
+        List<CustomerSummary> rankedCustomers = buildCustomerSummaryList(startMillis, endMillis);
+
+        if (tvCustomerSalesCount != null) {
+            int count = rankedCustomers.size();
+            tvCustomerSalesCount.setText(count + (count == 1 ? " customer" : " customers"));
+        }
+
+        if (rankedCustomers.isEmpty()) {
+            TextView emptyTv = new TextView(context);
+            emptyTv.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+            emptyTv.setPadding(36, 36, 36, 36);
+            emptyTv.setText("No customer sales recorded for this period.");
+            emptyTv.setTextColor(Color.parseColor("#817060"));
+            emptyTv.setTextSize(12f);
+            customerSalesRowsContainer.addView(emptyTv);
+            return;
+        }
+
+        for (int idx = 0; idx < rankedCustomers.size(); idx++) {
+            CustomerSummary item = rankedCustomers.get(idx);
+
+            LinearLayout row = new LinearLayout(context);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(36, 28, 36, 28);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView cName = makeRowCell(item.displayName, 1.8f, "#1A1F17", Gravity.START);
+            TextView cTotal = makeRowCell(pesoFormat.format(item.totalSpent), 1.2f, "#16A34A", Gravity.END);
+
+            row.addView(cName);
+            row.addView(cTotal);
+
+            View divider = new View(context);
+            divider.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
+            divider.setBackgroundColor(Color.parseColor("#EFECE6"));
+
+            customerSalesRowsContainer.addView(row);
+            customerSalesRowsContainer.addView(divider);
         }
     }
 

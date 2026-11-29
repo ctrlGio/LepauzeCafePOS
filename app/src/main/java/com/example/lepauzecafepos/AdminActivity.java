@@ -10,6 +10,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -126,8 +127,15 @@ public class AdminActivity extends AppCompatActivity {
         if (btnLogout != null) {
             btnLogout.setOnClickListener(v -> {
                 closeSidebar();
-                Toast.makeText(this, "Logged out of admin workspace.", Toast.LENGTH_SHORT).show();
-                finish();
+                new AlertDialog.Builder(this)
+                        .setTitle("Confirm Logout")
+                        .setMessage("Are you sure you want to log out of the admin workspace?")
+                        .setPositiveButton("Log Out", (dialog, which) -> {
+                            Toast.makeText(this, "Logged out of Le Pauze Coffee System.", Toast.LENGTH_SHORT).show();
+                            finish();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
             });
         }
     }
