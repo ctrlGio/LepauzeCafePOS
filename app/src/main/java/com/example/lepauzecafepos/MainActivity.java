@@ -1,5 +1,6 @@
 package com.example.lepauzecafepos;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
@@ -7,6 +8,7 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
@@ -16,6 +18,8 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -35,10 +39,18 @@ public class MainActivity extends AppCompatActivity {
     private String activeCashierName = "Demo Barista";
     private String activeCashierRole = "Barista";
 
+    private View btnMenuContainer;
     private View pillShiftStatus;
     private ImageView ivShiftIndicator;
     private TextView tvShiftStatus;
     private TextView tvShiftDetails;
+
+    private View btnCustomerIcon;
+    private TextView tvCustomerName;
+    private View btnEditCustomer;
+    private TextView spinnerOrderType;
+    private Button btnCloseOrder;
+    private Button btnPlaceOrder;
 
     public interface OnAmountConfirmed {
         void onConfirmed(double amount);
@@ -66,20 +78,122 @@ public class MainActivity extends AppCompatActivity {
             activeCashierRole = extraRole.trim();
         }
 
-        // 2. Bind toolbar shift views (included from layout_toolbar.xml)
+        // 2. Bind toolbar views (included from layout_toolbar.xml)
+        btnMenuContainer = findViewById(R.id.btn_menu_container);
         pillShiftStatus = findViewById(R.id.pill_shift_status);
         ivShiftIndicator = findViewById(R.id.iv_shift_indicator);
         tvShiftStatus = findViewById(R.id.tv_shift_status);
         tvShiftDetails = findViewById(R.id.tv_shift_details);
 
-        // 3. Initialize sample shift for the logged-in user
-        currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
-        refreshShiftPill();
+        if (btnMenuContainer != null) {
+            TooltipCompat.setTooltipText(btnMenuContainer, "Menu");
+            btnMenuContainer.setOnClickListener(this::showMenuPopupMenu);
+        }
 
-        // 4. Open shift popover when tapping the shift pill
         if (pillShiftStatus != null) {
+            TooltipCompat.setTooltipText(pillShiftStatus, "Shift details");
             pillShiftStatus.setOnClickListener(this::toggleShiftPopover);
         }
+
+        // 3. Bind sidebar interactive controls (included from layout_checkout_sidebar.xml)
+        btnCustomerIcon = findViewById(R.id.btn_customer_icon);
+        tvCustomerName = findViewById(R.id.tv_customer_name);
+        btnEditCustomer = findViewById(R.id.btn_edit_customer);
+        spinnerOrderType = findViewById(R.id.spinner_order_type);
+        btnCloseOrder = findViewById(R.id.btn_close_order);
+        btnPlaceOrder = findViewById(R.id.btn_place_order);
+
+        setupSidebarInteractiveControls();
+
+        // 4. Initialize sample shift for the logged-in user
+        currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
+        refreshShiftPill();
+    }
+
+    private void showMenuPopupMenu(View anchor) {
+        PopupMenu popupMenu = new PopupMenu(this, anchor);
+        popupMenu.getMenu().add("Switch Cashier");
+        popupMenu.getMenu().add("End Shift");
+        popupMenu.setOnMenuItemClickListener(item -> {
+            if (item.getTitle() != null && "Switch Cashier".equals(item.getTitle().toString())) {
+                Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+                startActivity(intent);
+                finish();
+                return true;
+            } else if (item.getTitle() != null && "End Shift".equals(item.getTitle().toString())) {
+                confirmEndShift();
+                return true;
+            }
+            return false;
+        });
+        popupMenu.show();
+    }
+
+    private void setupSidebarInteractiveControls() {
+        View.OnClickListener customerEditListener = v -> showEditCustomerDialog();
+
+        if (btnCustomerIcon != null) {
+            TooltipCompat.setTooltipText(btnCustomerIcon, "Customer Info");
+            btnCustomerIcon.setOnClickListener(customerEditListener);
+        }
+
+        if (tvCustomerName != null) {
+            TooltipCompat.setTooltipText(tvCustomerName, "Edit Customer Name");
+            tvCustomerName.setOnClickListener(customerEditListener);
+        }
+
+        if (btnEditCustomer != null) {
+            TooltipCompat.setTooltipText(btnEditCustomer, "Edit Customer Name");
+            btnEditCustomer.setOnClickListener(customerEditListener);
+        }
+
+        if (spinnerOrderType != null) {
+            TooltipCompat.setTooltipText(spinnerOrderType, "Select Order Type");
+            spinnerOrderType.setOnClickListener(v -> {
+                String[] orderTypes = new String[]{"Dine In", "Take Out", "Delivery"};
+                new AlertDialog.Builder(this)
+                        .setTitle("Select Order Type")
+                        .setItems(orderTypes, (dialog, which) -> spinnerOrderType.setText(orderTypes[which]))
+                        .show();
+            });
+        }
+
+        if (btnCloseOrder != null) {
+            TooltipCompat.setTooltipText(btnCloseOrder, "Cancel Order");
+            btnCloseOrder.setOnClickListener(v ->
+                    Toast.makeText(this, "Order cancelled", Toast.LENGTH_SHORT).show()
+            );
+        }
+
+        if (btnPlaceOrder != null) {
+            TooltipCompat.setTooltipText(btnPlaceOrder, "Place Order");
+            btnPlaceOrder.setOnClickListener(v ->
+                    Toast.makeText(this, "Order placed", Toast.LENGTH_SHORT).show()
+            );
+        }
+    }
+
+    private void showEditCustomerDialog() {
+        if (tvCustomerName == null) return;
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(tvCustomerName.getText().toString());
+        input.setSelection(input.getText().length());
+
+        new AlertDialog.Builder(this)
+                .setTitle("Edit Customer Name")
+                .setMessage("Enter customer name")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newName = input.getText().toString().trim();
+                    if (!newName.isEmpty()) {
+                        tvCustomerName.setText(newName);
+                        Toast.makeText(this, "Customer updated to " + newName, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private ShiftSession createDemoShiftForUser(String name, String role) {
