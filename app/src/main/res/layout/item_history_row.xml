@@ -1,6 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/row_history_item"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="10dp">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- Order ID -->
+    <TextView
+        android:id="@+id/tv_history_order_id"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="#ORD-001"
+        android:textColor="#111827"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- Date -->
+    <TextView
+        android:id="@+id/tv_history_date"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Nov 30, 2026"
+        android:textColor="#4B5563"
+        android:textSize="13sp" />
+
+    <!-- Customer Name -->
+    <TextView
+        android:id="@+id/tv_history_customer_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Customer Name"
+        android:textColor="#111827"
+        android:textSize="13sp" />
+
+    <!-- Menu Name -->
+    <TextView
+        android:id="@+id/tv_history_menu_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Spanish Latte"
+        android:textColor="#111827"
+        android:textSize="13sp" />
+
+    <!-- Type Of Service -->
+    <TextView
+        android:id="@+id/tv_history_service_type"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Dine-in"
+        android:textColor="#4B5563"
+        android:textSize="13sp" />
+
+    <!-- QTY -->
+    <TextView
+        android:id="@+id/tv_history_qty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.8"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="1"
+        android:textColor="#111827"
+        android:textSize="13sp" />
+
+    <!-- Total -->
+    <TextView
+        android:id="@+id/tv_history_total"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="₱145.00"
+        android:textColor="#111827"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- Action -->
+    <ImageButton
+        android:id="@+id/btn_history_action"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Transaction details"
+        android:gravity="center"
+        app:tint="#4B5563" />
+
+</LinearLayout>
