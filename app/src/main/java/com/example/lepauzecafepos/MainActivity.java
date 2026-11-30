@@ -16,13 +16,15 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.graphics.Insets;
+import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.example.lepauzecafepos.model.ShiftSession;
 
@@ -32,6 +34,9 @@ import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
+
+    private DrawerLayout drawerLayout;
+    private View leftMenuDrawer;
 
     private ShiftSession currentShift;
     private PopupWindow shiftPopupWindow;
@@ -62,11 +67,17 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        drawerLayout = findViewById(R.id.drawer_layout);
+        leftMenuDrawer = findViewById(R.id.include_left_menu);
+
+        View rootContent = findViewById(R.id.main);
+        if (rootContent != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(rootContent, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+                return insets;
+            });
+        }
 
         // 1. Read cashier info passed from LoginActivity (with safe defaults)
         String extraName = getIntent().getStringExtra(LoginActivity.EXTRA_CASHIER_NAME);
@@ -87,7 +98,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (btnMenuContainer != null) {
             TooltipCompat.setTooltipText(btnMenuContainer, "Menu");
-            btnMenuContainer.setOnClickListener(this::showMenuPopupMenu);
+            btnMenuContainer.setOnClickListener(v -> toggleLeftMenuDrawer());
         }
 
         if (pillShiftStatus != null) {
@@ -104,29 +115,51 @@ public class MainActivity extends AppCompatActivity {
         btnPlaceOrder = findViewById(R.id.btn_place_order);
 
         setupSidebarInteractiveControls();
+        setupDrawerBackHandler();
 
         // 4. Initialize sample shift for the logged-in user
         currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
         refreshShiftPill();
     }
 
-    private void showMenuPopupMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(this, anchor);
-        popupMenu.getMenu().add("Switch Cashier");
-        popupMenu.getMenu().add("End Shift");
-        popupMenu.setOnMenuItemClickListener(item -> {
-            if (item.getTitle() != null && "Switch Cashier".equals(item.getTitle().toString())) {
-                Intent intent = new Intent(MainActivity.this, LoginActivity.class);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (item.getTitle() != null && "End Shift".equals(item.getTitle().toString())) {
-                confirmEndShift();
-                return true;
+    private void toggleLeftMenuDrawer() {
+        if (drawerLayout == null) return;
+
+        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+        } else {
+            drawerLayout.openDrawer(GravityCompat.START);
+        }
+    }
+
+    private void setupDrawerBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
             }
-            return false;
         });
-        popupMenu.show();
+    }
+
+    public void switchCashier() {
+        if (drawerLayout != null) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+        }
+        Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+        startActivity(intent);
+        finish();
+    }
+
+    public void endActiveShiftFromMenu() {
+        if (drawerLayout != null) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+        }
+        confirmEndShift();
     }
 
     private void setupSidebarInteractiveControls() {

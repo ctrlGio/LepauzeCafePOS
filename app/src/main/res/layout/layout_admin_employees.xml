@@ -1,7 +1,589 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scroll_admin_employees_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#F6F7F6"
+    android:fillViewport="true">
 
-</LinearLayout>
+    <LinearLayout
+        android:id="@+id/container_admin_employees_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header Row: Title/Subtitle + Invite Button -->
+        <LinearLayout
+            android:id="@+id/row_admin_employees_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_admin_employees_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Employees"
+                    android:textColor="#111827"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_admin_employees_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Your team, their roles, and who is working now."
+                    android:textColor="#6B7280"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ROUNDING: Invite button corners -->
+            <Button
+                android:id="@+id/btn_admin_employees_invite"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#0F7648"
+                android:paddingHorizontal="18dp"
+                android:text="+ Invite employee"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
+
+        <!-- ROUNDING: Sub-tab track (cautious with white bg so track stays distinct) -->
+        <LinearLayout
+            android:id="@+id/row_admin_employees_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/rounded_white_background"
+            android:backgroundTint="#ECEEED"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <!-- ROUNDING: Active tab (white bg fits well here) -->
+            <Button
+                android:id="@+id/btn_admin_employees_tab_team"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:backgroundTint="#FFFFFF"
+                android:minHeight="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="Team"
+                android:textAllCaps="false"
+                android:textColor="#111827"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="8dp" />
+
+            <!-- ROUNDING: Inactive tab -->
+            <Button
+                android:id="@+id/btn_admin_employees_tab_hours"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:backgroundTint="#ECEEED"
+                android:minHeight="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="Hours"
+                android:textAllCaps="false"
+                android:textColor="#6B7280"
+                android:textSize="13sp"
+                app:cornerRadius="8dp" />
+
+            <!-- ROUNDING: Inactive tab -->
+            <Button
+                android:id="@+id/btn_admin_employees_tab_shifts"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:backgroundTint="#ECEEED"
+                android:minHeight="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="Shifts"
+                android:textAllCaps="false"
+                android:textColor="#6B7280"
+                android:textSize="13sp"
+                app:cornerRadius="8dp" />
+        </LinearLayout>
+
+        <!-- Summary Metric Cards Row ("Invitations waiting" removed) -->
+        <LinearLayout
+            android:id="@+id/row_admin_employees_summary_cards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
+
+            <!-- ROUNDING: White rounded card bg -->
+            <LinearLayout
+                android:id="@+id/card_admin_employees_working_now"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/rounded_white_background"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <!-- ROUNDING: Icon badge box (keep subtle/square-ish badge) -->
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/rounded_white_background"
+                    android:backgroundTint="#E4F3EC">
+
+                    <ImageView
+                        android:id="@+id/iv_shift_indicator"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_shift_active_dot" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_working_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Working now"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_working_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="1"
+                        android:textColor="#111827"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ROUNDING: White rounded card bg -->
+            <LinearLayout
+                android:id="@+id/card_admin_employees_hours_today"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/rounded_white_background"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <!-- ROUNDING: Icon badge box -->
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/rounded_white_background"
+                    android:backgroundTint="#E6EFF6">
+
+                    <!-- TODO: Set clock icon drawable -->
+                    <ImageView
+                        android:id="@+id/iv_admin_employees_hours_icon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Hours today"
+                        app:tint="#3B6E8C" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_hours_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hours today"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_hours_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="13h 25m"
+                        android:textColor="#111827"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ROUNDING: White rounded card bg -->
+            <LinearLayout
+                android:id="@+id/card_admin_employees_team_members"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/rounded_white_background"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <!-- ROUNDING: Icon badge box -->
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/rounded_white_background"
+                    android:backgroundTint="#E4F3EC">
+
+                    <!-- TODO: Set team icon drawable -->
+                    <ImageView
+                        android:id="@+id/iv_admin_employees_team_icon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Team members"
+                        app:tint="#0F7648" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_team_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Team members"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_team_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="1"
+                        android:textColor="#111827"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ROUNDING: Main Team card container (white rounded bg) -->
+        <LinearLayout
+            android:id="@+id/card_admin_employees_team_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/rounded_white_background"
+            android:orientation="vertical"
+            android:paddingVertical="16dp">
+
+            <!-- Section Header: Team + 1 person -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp">
+
+                <TextView
+                    android:id="@+id/tv_admin_employees_section_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Team"
+                    android:textColor="#111827"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_admin_employees_section_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="1 person"
+                    android:textColor="#6B7280"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_admin_employees_table_header"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="#F9FAFB"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Start vertical edge line -->
+                <View
+                    android:id="@+id/divider_admin_employees_header_start"
+                    android:layout_width="1.5dp"
+                    android:layout_height="match_parent"
+                    android:background="#D1D5DB" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="17dp"
+                    android:paddingEnd="20dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2.2"
+                        android:text="Employee"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.1"
+                        android:text="Role"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.8"
+                        android:text="Status"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="Today"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="This week"
+                        android:textColor="#6B7280"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="8dp" />
+                </LinearLayout>
+
+                <!-- End vertical edge line -->
+                <View
+                    android:id="@+id/divider_admin_employees_header_end"
+                    android:layout_width="2dp"
+                    android:layout_height="match_parent"
+                    android:background="#E5E7EB" />
+            </LinearLayout>
+
+            <!-- Sample Row: Demo Owner (full-height start & end vertical edge lines) -->
+            <LinearLayout
+                android:id="@+id/row_admin_employees_owner"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Start vertical edge line -->
+                <View
+                    android:id="@+id/divider_admin_employees_owner_start"
+                    android:layout_width="3dp"
+                    android:layout_height="match_parent"
+                    android:background="#0F7648" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="17dp"
+                    android:paddingEnd="20dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2.2"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <!-- ROUNDING: Avatar badge (cautious with white bg since it uses solid green in screenshot) -->
+                        <TextView
+                            android:id="@+id/tv_admin_employees_owner_avatar"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="#0F7648"
+                            android:gravity="center"
+                            android:text="D"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_admin_employees_owner_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Demo Owner"
+                            android:textColor="#111827"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <!-- ROUNDING: "You" tag (cautious with white bg since it has a soft gray pill fill) -->
+                        <TextView
+                            android:id="@+id/tv_admin_employees_owner_badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:background="#F3F4F6"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:text="You"
+                            android:textColor="#4B5563"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- ROUNDING: "Owner" role badge (cautious with white bg since it has soft mint fill) -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.1"
+                        android:gravity="start|center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tv_admin_employees_owner_role"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="#E4F3EC"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="4dp"
+                            android:text="Owner"
+                            android:textColor="#0F7648"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Status -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.8"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/iv_admin_employees_owner_status_dot"
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_marginEnd="6dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_shift_active_dot" />
+
+                        <TextView
+                            android:id="@+id/tv_admin_employees_owner_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Working since 6:54 AM"
+                            android:textColor="#0F7648"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_owner_today"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="13h 25m"
+                        android:textColor="#111827"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_admin_employees_owner_week"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="13h 25m"
+                        android:textColor="#111827"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <!-- ROUNDING: Row action button ("...") (white bg fits well here) -->
+                    <ImageButton
+                        android:id="@+id/btn_admin_employees_owner_more"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/rounded_white_background"
+                        android:contentDescription="More options"
+                        app:tint="#4B5563" />
+                </LinearLayout>
+
+                <!-- End vertical edge line -->
+                <View
+                    android:id="@+id/divider_admin_employees_owner_end"
+                    android:layout_width="2dp"
+                    android:layout_height="match_parent"
+                    android:background="#E5E7EB" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#F1F3F5" />
+
+            <!-- Container for additional rows -->
+            <LinearLayout
+                android:id="@+id/container_admin_employees_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
