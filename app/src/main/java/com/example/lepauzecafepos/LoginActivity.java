@@ -24,10 +24,12 @@ public class LoginActivity extends AppCompatActivity {
     public static final String EXTRA_CASHIER_NAME = "extra_cashier_name";
     public static final String EXTRA_CASHIER_ROLE = "extra_cashier_role";
 
+    private static final int MAX_PIN_LENGTH = 6;
+    private static final int MIN_PIN_LENGTH = 4;
+
     private AutoCompleteTextView autoCompleteCashier;
     private StringBuilder pinBuilder;
     private TextView[] pinBoxes;
-    private static final int MAX_PIN_LENGTH = 6;
 
     private List<CashierUser> userList;
     private CashierUser selectedUser = null;
@@ -50,50 +52,59 @@ public class LoginActivity extends AppCompatActivity {
         };
 
         loadSampleUsers();
+        updatePinDisplay();
 
         Button btnClear = findViewById(R.id.btn_clear);
-        btnClear.setOnClickListener(v -> {
-            pinBuilder.setLength(0);
-            updatePinDisplay();
-            Toast.makeText(LoginActivity.this, "PIN Cleared", Toast.LENGTH_SHORT).show();
-        });
+        if (btnClear != null) {
+            btnClear.setOnClickListener(v -> {
+                clearPinInput();
+                Toast.makeText(LoginActivity.this, "PIN cleared", Toast.LENGTH_SHORT).show();
+            });
+        }
 
         Button btnDelete = findViewById(R.id.btn_delete);
-        btnDelete.setOnClickListener(v -> {
-            if (pinBuilder.length() > 0) {
-                pinBuilder.deleteCharAt(pinBuilder.length() - 1);
-                updatePinDisplay();
-            }
-        });
+        if (btnDelete != null) {
+            btnDelete.setOnClickListener(v -> {
+                if (pinBuilder.length() > 0) {
+                    pinBuilder.deleteCharAt(pinBuilder.length() - 1);
+                    updatePinDisplay();
+                }
+            });
+        }
 
         TextView tvForgotPin = findViewById(R.id.tv_forgot_pin);
-        tvForgotPin.setOnClickListener(v ->
-                Toast.makeText(LoginActivity.this, "Please contact Admin to reset PIN.", Toast.LENGTH_LONG).show()
-        );
+        if (tvForgotPin != null) {
+            tvForgotPin.setOnClickListener(v ->
+                    Toast.makeText(LoginActivity.this, "Please contact Admin to reset PIN.", Toast.LENGTH_LONG).show()
+            );
+        }
 
         MaterialButton btnStartShift = findViewById(R.id.btn_start_shift);
-        btnStartShift.setOnClickListener(v -> attemptLogin());
+        if (btnStartShift != null) {
+            btnStartShift.setOnClickListener(v -> attemptLogin());
+        }
     }
 
     public void onPinDigitClick(View view) {
         if (view instanceof Button) {
-            Button button = (Button) view;
-            String digit = button.getText().toString();
-
-            if (pinBuilder.length() < MAX_PIN_LENGTH) {
+            String digit = ((Button) view).getText().toString().trim();
+            if (!digit.isEmpty() && pinBuilder.length() < MAX_PIN_LENGTH) {
                 pinBuilder.append(digit);
                 updatePinDisplay();
             }
         }
     }
 
+    private void clearPinInput() {
+        pinBuilder.setLength(0);
+        updatePinDisplay();
+    }
+
     private void updatePinDisplay() {
-        String currentPin = pinBuilder.toString();
+        int enteredLength = pinBuilder.length();
         for (int i = 0; i < pinBoxes.length; i++) {
-            if (i < currentPin.length()) {
-                pinBoxes[i].setText(String.valueOf(currentPin.charAt(i)));
-            } else {
-                pinBoxes[i].setText("");
+            if (pinBoxes[i] != null) {
+                pinBoxes[i].setText(i < enteredLength ? "•" : "");
             }
         }
     }
@@ -104,8 +115,8 @@ public class LoginActivity extends AppCompatActivity {
         userList.add(new CashierUser("2", "Harvey", "Barista", "654321"));
 
         List<String> userDisplayNames = new ArrayList<>();
-        for (CashierUser u : userList) {
-            userDisplayNames.add(u.name + " (" + u.role + ")");
+        for (CashierUser user : userList) {
+            userDisplayNames.add(user.getName() + " (" + user.getRole() + ")");
         }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
@@ -113,11 +124,17 @@ public class LoginActivity extends AppCompatActivity {
                 android.R.layout.simple_dropdown_item_1line,
                 userDisplayNames
         );
-        autoCompleteCashier.setAdapter(adapter);
 
-        autoCompleteCashier.setOnItemClickListener((parent, view, position, id) ->
-                selectedUser = userList.get(position)
-        );
+        if (autoCompleteCashier != null) {
+            autoCompleteCashier.setAdapter(adapter);
+            autoCompleteCashier.setOnClickListener(v -> autoCompleteCashier.showDropDown());
+            autoCompleteCashier.setOnItemClickListener((parent, view, position, id) -> {
+                if (position >= 0 && position < userList.size()) {
+                    selectedUser = userList.get(position);
+                    clearPinInput();
+                }
+            });
+        }
     }
 
     private void attemptLogin() {
@@ -127,24 +144,23 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         String enteredPin = pinBuilder.toString();
-        if (enteredPin.length() < 4) {
+        if (enteredPin.length() < MIN_PIN_LENGTH) {
             Toast.makeText(this, "Please enter your complete PIN.", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (Objects.equals(selectedUser.pin, enteredPin)) {
-            Toast.makeText(this, "Welcome, " + selectedUser.name + "!", Toast.LENGTH_SHORT).show();
+        if (Objects.equals(selectedUser.getPin(), enteredPin)) {
+            Toast.makeText(this, "Welcome, " + selectedUser.getName() + "!", Toast.LENGTH_SHORT).show();
 
             Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-            intent.putExtra(EXTRA_CASHIER_ID, selectedUser.id);
-            intent.putExtra(EXTRA_CASHIER_NAME, selectedUser.name);
-            intent.putExtra(EXTRA_CASHIER_ROLE, selectedUser.role);
+            intent.putExtra(EXTRA_CASHIER_ID, selectedUser.getId());
+            intent.putExtra(EXTRA_CASHIER_NAME, selectedUser.getName());
+            intent.putExtra(EXTRA_CASHIER_ROLE, selectedUser.getRole());
             startActivity(intent);
             finish();
         } else {
             Toast.makeText(this, "Incorrect PIN. Try again.", Toast.LENGTH_SHORT).show();
-            pinBuilder.setLength(0);
-            updatePinDisplay();
+            clearPinInput();
         }
     }
 }
