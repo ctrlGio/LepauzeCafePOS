@@ -8,7 +8,6 @@
     android:padding="24dp">
 
     <!-- Title Section on the Left -->
-    <!-- Title Section on the Left -->
     <TextView
         android:id="@+id/tv_history_title"
         android:layout_width="wrap_content"
@@ -22,81 +21,56 @@
 
     <TextView
         android:id="@+id/tv_history_sub"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="List of customer transactions with status, payment and details."
         android:textColor="#6B7280"
         android:textSize="14sp"
+        app:layout_constrainedWidth="true"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tv_history_title" />
+        app:layout_constraintTop_toBottomOf="@id/tv_history_title"
+        app:layout_constraintWidth_max="360dp" />
 
-    <!-- Search Bar sitting right in the middle gap -->
+    <!-- Search Bar -->
     <EditText
         android:id="@+id/et_history_search"
         android:layout_width="0dp"
         android:layout_height="40dp"
-        android:layout_marginStart="32dp"
+        android:layout_marginStart="24dp"
         android:layout_marginEnd="12dp"
         android:background="@drawable/rounded_white_background"
         android:drawableStart="@drawable/baseline_search_24"
         android:drawablePadding="8dp"
         android:hint="Search"
+        android:inputType="text"
+        android:maxLines="1"
         android:paddingHorizontal="12dp"
         android:textColor="#111827"
         android:textColorHint="#9CA3AF"
         android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="@id/tv_history_sub"
         app:layout_constraintEnd_toStartOf="@id/btn_filter"
         app:layout_constraintStart_toEndOf="@id/tv_history_sub"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="@id/tv_history_title" />
 
     <!-- Filter Button -->
     <ImageButton
         android:id="@+id/btn_filter"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:layout_marginEnd="12dp"
         android:background="@drawable/rounded_white_background"
         android:contentDescription="Filter transactions"
         android:src="@drawable/baseline_filter_24"
         android:tooltipText="Filter"
-        app:layout_constraintEnd_toStartOf="@id/btn_export"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/tv_history_sub"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/tv_history_title"
         app:tint="#4B5563" />
 
-    <!-- Export Button on the Far Right -->
-    <LinearLayout
-        android:id="@+id/btn_export"
-        android:layout_width="wrap_content"
-        android:layout_height="40dp"
-        android:background="@drawable/rounded_white_background"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?android:attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Export"
-            android:textColor="#4B5563"
-            android:textSize="13sp"
-            android:textStyle="bold"/>
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginStart="8dp"
-            android:src="@drawable/baseline_arrowdown_24"
-            app:tint="#4B5563" />
-
-    </LinearLayout>
-
+    <!-- Table Card -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_history_table"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="20dp"
@@ -111,109 +85,117 @@
         app:strokeColor="#E5E7EB"
         app:strokeWidth="1dp">
 
-        <LinearLayout
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:fillViewport="true">
 
-            <!-- Table Header Row -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="#F3F4F6"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="20dp">
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:minWidth="860dp"
+                android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                <!-- Table Header Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="#F3F4F6"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Order ID"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.2"
+                        android:text="Date"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:text="Customer"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2"
+                        android:text="Menu Name"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:text="Type Of Service"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="0.8"
+                        android:text="QTY"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Total"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="Action"
+                        android:textColor="#4B5563"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_history_logs"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:text="Order ID"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1.2"
-                    android:text="Date"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1.5"
-                    android:text="Customer"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="2"
-                    android:text="Menu Name"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1.5"
-                    android:text="Type Of Service"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="0.8"
-                    android:text="QTY"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Total"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="Action"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    tools:listitem="@layout/item_history_row" />
 
             </LinearLayout>
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_history_logs"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                tools:listitem="@layout/item_history_row" />
-
-        </LinearLayout>
+        </HorizontalScrollView>
 
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Pagination Footer -->
     <LinearLayout
         android:id="@+id/layout_pagination"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"

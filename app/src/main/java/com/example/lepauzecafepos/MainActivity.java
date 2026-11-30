@@ -15,7 +15,11 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+import android.widget.ImageButton;
 import android.widget.Toast;
+
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -40,6 +44,8 @@ public class MainActivity extends AppCompatActivity {
     private DrawerLayout drawerLayout;
     private View leftMenuDrawer;
     private FrameLayout layoutCatalogContainer;
+
+    private View checkoutSidebar;
 
     private ShiftSession currentShift;
     private PopupWindow shiftPopupWindow;
@@ -90,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
         leftMenuDrawer = findViewById(R.id.include_left_menu);
         layoutCatalogContainer = findViewById(R.id.layout_catalog_container);
 
+
         View rootContent = findViewById(R.id.main);
         if (rootContent != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootContent, (v, insets) -> {
@@ -125,6 +132,8 @@ public class MainActivity extends AppCompatActivity {
         currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
         refreshShiftPill();
         refreshDrawerCashierInfo();
+
+        showCatalogWorkspace();
     }
 
     private void bindToolbarViews() {
@@ -263,28 +272,44 @@ public class MainActivity extends AppCompatActivity {
     private void openOrderHistoryWorkspace() {
         updateDrawerActiveState(true);
 
+        if (checkoutSidebar != null) {
+            checkoutSidebar.setVisibility(View.GONE);
+        }
+
         if (layoutCatalogContainer == null) return;
         layoutCatalogContainer.removeAllViews();
 
-        // Replace with R.layout.layout_order_history once created:
-        // View historyView = LayoutInflater.from(this)
-        //         .inflate(R.layout.layout_order_history, layoutCatalogContainer, false);
-        // layoutCatalogContainer.addView(historyView);
+        View historyView = LayoutInflater.from(this)
+                .inflate(R.layout.fragment_history, layoutCatalogContainer, false);
+        layoutCatalogContainer.addView(historyView);
 
-        TextView tvHistoryPlaceholder = new TextView(this);
-        tvHistoryPlaceholder.setText("Order History (" + activeCashierName + ")");
-        tvHistoryPlaceholder.setTextSize(20f);
-        tvHistoryPlaceholder.setTypeface(tvHistoryPlaceholder.getTypeface(), Typeface.BOLD);
-        tvHistoryPlaceholder.setTextColor(Color.parseColor("#111827"));
+        EditText etHistorySearch = historyView.findViewById(R.id.et_history_search);
+        ImageButton btnFilter = historyView.findViewById(R.id.btn_filter);
+        RecyclerView recyclerHistoryLogs = historyView.findViewById(R.id.recycler_history_logs);
+        TextView tvPageIndicator = historyView.findViewById(R.id.tv_page_indicator);
 
-        int pad = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
-        tvHistoryPlaceholder.setPadding(pad, pad, pad, pad);
-        layoutCatalogContainer.addView(tvHistoryPlaceholder);
+        if (recyclerHistoryLogs != null) {
+            recyclerHistoryLogs.setLayoutManager(new LinearLayoutManager(this));
+            // Attach your Order history RecyclerView.Adapter here
+        }
+
+        if (btnFilter != null) {
+            btnFilter.setOnClickListener(v ->
+                    Toast.makeText(this, "Filter options coming next", Toast.LENGTH_SHORT).show()
+            );
+        }
+
+        if (tvPageIndicator != null) {
+            tvPageIndicator.setText("Page 1 of 1");
+        }
     }
 
     private void showCatalogWorkspace() {
         updateDrawerActiveState(false);
+
+        if (checkoutSidebar != null) {
+            checkoutSidebar.setVisibility(View.VISIBLE);
+        }
 
         if (layoutCatalogContainer == null) return;
         layoutCatalogContainer.removeAllViews();
@@ -293,7 +318,14 @@ public class MainActivity extends AppCompatActivity {
                 .inflate(R.layout.layout_product_catalog, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(catalogView);
 
-        // Hook up RecyclerView / search / category chips here when catalog adapter is active
+        bindCatalogViews(catalogView);
+    }
+
+    private void bindCatalogViews(View catalogView) {
+        // Look up views inside layout_product_catalog.xml using catalogView.findViewById(...)
+        // Example:
+        // RecyclerView rvProducts = catalogView.findViewById(R.id.recycler_products);
+        // EditText etSearch = catalogView.findViewById(R.id.et_search_product);
     }
 
     private void switchCashier() {
