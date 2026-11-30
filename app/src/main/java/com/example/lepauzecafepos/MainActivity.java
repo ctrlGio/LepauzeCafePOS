@@ -2,9 +2,11 @@ package com.example.lepauzecafepos;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.widget.FrameLayout;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,19 +39,36 @@ public class MainActivity extends AppCompatActivity {
 
     private DrawerLayout drawerLayout;
     private View leftMenuDrawer;
+    private FrameLayout layoutCatalogContainer;
 
     private ShiftSession currentShift;
     private PopupWindow shiftPopupWindow;
 
     private String activeCashierName = "Demo Barista";
     private String activeCashierRole = "Barista";
+    private boolean isHistoryViewActive = false;
 
+    // Toolbar views (layout_toolbar.xml)
     private View btnMenuContainer;
     private View pillShiftStatus;
     private ImageView ivShiftIndicator;
     private TextView tvShiftStatus;
     private TextView tvShiftDetails;
 
+    // Left drawer views (layout_left_menu.xml)
+    private View btnCollapseMenu;
+    private View cardCashier;
+    private TextView tvDrawerCashierName;
+    private TextView tvDrawerCashierShift;
+    private View navCashier;
+    private ImageView ivNavCashier;
+    private TextView tvNavCashier;
+    private View navHistory;
+    private ImageView ivNavHistory;
+    private TextView tvNavHistory;
+    private View navLogout;
+
+    // Checkout sidebar views (layout_checkout_sidebar.xml)
     private View btnCustomerIcon;
     private TextView tvCustomerName;
     private View btnEditCustomer;
@@ -69,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
 
         drawerLayout = findViewById(R.id.drawer_layout);
         leftMenuDrawer = findViewById(R.id.include_left_menu);
+        layoutCatalogContainer = findViewById(R.id.layout_catalog_container);
 
         View rootContent = findViewById(R.id.main);
         if (rootContent != null) {
@@ -89,7 +109,25 @@ public class MainActivity extends AppCompatActivity {
             activeCashierRole = extraRole.trim();
         }
 
-        // 2. Bind toolbar views (included from layout_toolbar.xml)
+        // 2. Bind toolbar views (layout_toolbar.xml)
+        bindToolbarViews();
+
+        // 3. Bind left menu drawer views (layout_left_menu.xml)
+        bindLeftMenuDrawer();
+
+        // 4. Bind checkout sidebar views (layout_checkout_sidebar.xml)
+        bindSidebarInteractiveControls();
+
+        // 5. Handle hardware/gesture back press when drawer is open
+        setupDrawerBackHandler();
+
+        // 6. Initialize sample shift for the logged-in user
+        currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
+        refreshShiftPill();
+        refreshDrawerCashierInfo();
+    }
+
+    private void bindToolbarViews() {
         btnMenuContainer = findViewById(R.id.btn_menu_container);
         pillShiftStatus = findViewById(R.id.pill_shift_status);
         ivShiftIndicator = findViewById(R.id.iv_shift_indicator);
@@ -105,21 +143,87 @@ public class MainActivity extends AppCompatActivity {
             TooltipCompat.setTooltipText(pillShiftStatus, "Shift details");
             pillShiftStatus.setOnClickListener(this::toggleShiftPopover);
         }
+    }
 
-        // 3. Bind sidebar interactive controls (included from layout_checkout_sidebar.xml)
-        btnCustomerIcon = findViewById(R.id.btn_customer_icon);
-        tvCustomerName = findViewById(R.id.tv_customer_name);
-        btnEditCustomer = findViewById(R.id.btn_edit_customer);
-        spinnerOrderType = findViewById(R.id.spinner_order_type);
-        btnCloseOrder = findViewById(R.id.btn_close_order);
-        btnPlaceOrder = findViewById(R.id.btn_place_order);
+    private void bindLeftMenuDrawer() {
+        if (leftMenuDrawer == null) return;
 
-        setupSidebarInteractiveControls();
-        setupDrawerBackHandler();
+        btnCollapseMenu = leftMenuDrawer.findViewById(R.id.btn_collapse_menu);
+        cardCashier = leftMenuDrawer.findViewById(R.id.card_cashier);
+        tvDrawerCashierName = leftMenuDrawer.findViewById(R.id.tv_cashier_name);
+        tvDrawerCashierShift = leftMenuDrawer.findViewById(R.id.tv_cashier_shift);
 
-        // 4. Initialize sample shift for the logged-in user
-        currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
-        refreshShiftPill();
+        navCashier = leftMenuDrawer.findViewById(R.id.nav_cashier);
+        ivNavCashier = leftMenuDrawer.findViewById(R.id.iv_nav_cashier);
+        tvNavCashier = leftMenuDrawer.findViewById(R.id.tv_nav_cashier);
+
+        navHistory = leftMenuDrawer.findViewById(R.id.nav_history);
+        ivNavHistory = leftMenuDrawer.findViewById(R.id.iv_nav_history);
+        tvNavHistory = leftMenuDrawer.findViewById(R.id.tv_nav_history);
+
+        navLogout = leftMenuDrawer.findViewById(R.id.nav_logout);
+
+        if (btnCollapseMenu != null) {
+            btnCollapseMenu.setOnClickListener(v -> closeLeftMenuDrawer());
+        }
+
+        if (cardCashier != null) {
+            cardCashier.setOnClickListener(v -> switchCashier());
+        }
+
+        if (navCashier != null) {
+            navCashier.setOnClickListener(v -> {
+                closeLeftMenuDrawer();
+                showCatalogWorkspace();
+            });
+        }
+
+        if (navHistory != null) {
+            navHistory.setOnClickListener(v -> {
+                closeLeftMenuDrawer();
+                openOrderHistoryWorkspace();
+            });
+        }
+
+        if (navLogout != null) {
+            navLogout.setOnClickListener(v -> switchCashier());
+        }
+
+        updateDrawerActiveState(false);
+    }
+
+    private void refreshDrawerCashierInfo() {
+        if (tvDrawerCashierName != null) {
+            tvDrawerCashierName.setText(activeCashierName);
+        }
+        if (tvDrawerCashierShift != null) {
+            if (currentShift != null && currentShift.isActive) {
+                tvDrawerCashierShift.setText(activeCashierRole + " · Since " + formatStartTime(currentShift.startedAtMillis));
+            } else {
+                tvDrawerCashierShift.setText(activeCashierRole + " · Shift closed");
+            }
+        }
+    }
+
+    private void updateDrawerActiveState(boolean historySelected) {
+        isHistoryViewActive = historySelected;
+
+        int activeColor = Color.parseColor("#0F7648");
+        int inactiveColor = Color.parseColor("#9CA3AF");
+
+        if (ivNavCashier != null) {
+            ivNavCashier.setColorFilter(historySelected ? inactiveColor : activeColor);
+        }
+        if (tvNavCashier != null) {
+            tvNavCashier.setTextColor(historySelected ? inactiveColor : activeColor);
+        }
+
+        if (ivNavHistory != null) {
+            ivNavHistory.setColorFilter(historySelected ? activeColor : inactiveColor);
+        }
+        if (tvNavHistory != null) {
+            tvNavHistory.setTextColor(historySelected ? activeColor : inactiveColor);
+        }
     }
 
     private void toggleLeftMenuDrawer() {
@@ -132,6 +236,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void closeLeftMenuDrawer() {
+        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+        }
+    }
+
     private void setupDrawerBackHandler() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -140,29 +250,67 @@ public class MainActivity extends AppCompatActivity {
                     drawerLayout.closeDrawer(GravityCompat.START);
                     return;
                 }
+                if (isHistoryViewActive) {
+                    showCatalogWorkspace();
+                    return;
+                }
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
             }
         });
     }
 
-    public void switchCashier() {
-        if (drawerLayout != null) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-        }
+    private void openOrderHistoryWorkspace() {
+        updateDrawerActiveState(true);
+
+        if (layoutCatalogContainer == null) return;
+        layoutCatalogContainer.removeAllViews();
+
+        // Replace with R.layout.layout_order_history once created:
+        // View historyView = LayoutInflater.from(this)
+        //         .inflate(R.layout.layout_order_history, layoutCatalogContainer, false);
+        // layoutCatalogContainer.addView(historyView);
+
+        TextView tvHistoryPlaceholder = new TextView(this);
+        tvHistoryPlaceholder.setText("Order History (" + activeCashierName + ")");
+        tvHistoryPlaceholder.setTextSize(20f);
+        tvHistoryPlaceholder.setTypeface(tvHistoryPlaceholder.getTypeface(), Typeface.BOLD);
+        tvHistoryPlaceholder.setTextColor(Color.parseColor("#111827"));
+
+        int pad = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+        tvHistoryPlaceholder.setPadding(pad, pad, pad, pad);
+        layoutCatalogContainer.addView(tvHistoryPlaceholder);
+    }
+
+    private void showCatalogWorkspace() {
+        updateDrawerActiveState(false);
+
+        if (layoutCatalogContainer == null) return;
+        layoutCatalogContainer.removeAllViews();
+
+        View catalogView = LayoutInflater.from(this)
+                .inflate(R.layout.layout_product_catalog, layoutCatalogContainer, false);
+        layoutCatalogContainer.addView(catalogView);
+
+        // Hook up RecyclerView / search / category chips here when catalog adapter is active
+    }
+
+    private void switchCashier() {
+        closeLeftMenuDrawer();
         Intent intent = new Intent(MainActivity.this, LoginActivity.class);
         startActivity(intent);
         finish();
     }
 
-    public void endActiveShiftFromMenu() {
-        if (drawerLayout != null) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-        }
-        confirmEndShift();
-    }
+    private void bindSidebarInteractiveControls() {
+        btnCustomerIcon = findViewById(R.id.btn_customer_icon);
+        tvCustomerName = findViewById(R.id.tv_customer_name);
+        btnEditCustomer = findViewById(R.id.btn_edit_customer);
+        spinnerOrderType = findViewById(R.id.spinner_order_type);
+        btnCloseOrder = findViewById(R.id.btn_close_order);
+        btnPlaceOrder = findViewById(R.id.btn_place_order);
 
-    private void setupSidebarInteractiveControls() {
         View.OnClickListener customerEditListener = v -> showEditCustomerDialog();
 
         if (btnCustomerIcon != null) {
@@ -231,7 +379,7 @@ public class MainActivity extends AppCompatActivity {
 
     private ShiftSession createDemoShiftForUser(String name, String role) {
         long now = System.currentTimeMillis();
-        long startedAt = now - (2 * 60 * 60 * 1000L); // Started 2 hours ago for testing
+        long startedAt = now - (2 * 60 * 60 * 1000L);
         ShiftSession session = new ShiftSession(name, role, true, startedAt, 0.00);
         session.currentSales = 7376.50;
         session.transactionCount = 23;
@@ -256,6 +404,8 @@ public class MainActivity extends AppCompatActivity {
             tvShiftStatus.setTextColor(Color.parseColor("#6B7280"));
             tvShiftDetails.setText("Tap to start a shift");
         }
+
+        refreshDrawerCashierInfo();
     }
 
     private void toggleShiftPopover(View anchorPill) {
