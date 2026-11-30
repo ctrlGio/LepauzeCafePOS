@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_admin_drawer_root"
+    android:layout_width="280dp"
+    android:layout_height="match_parent"
+    android:layout_gravity="start"
+    android:background="@color/white"
+    android:padding="16dp">
+
+    <!-- ==================== 1. HEADER / BRANDING ==================== -->
+    <ImageView
+        android:id="@+id/iv_admin_menu_logo"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="Le Pauze Cafe logo"
+        android:scaleType="fitStart"
+        android:src="@drawable/img_temp_logo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/btn_admin_collapse_menu"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_outlined_box"
+        android:contentDescription="Close menu"
+        android:padding="8dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_menu_barista"
+        app:layout_constraintBottom_toBottomOf="@id/iv_admin_menu_logo"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/iv_admin_menu_logo"
+        app:tint="#6B7280" />
+
+    <View
+        android:id="@+id/divider_admin_top"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="16dp"
+        android:background="#E5E7EB"
+        app:layout_constraintTop_toBottomOf="@id/iv_admin_menu_logo" />
+
+    <!-- ==================== 2. NAVIGATION LIST ==================== -->
+    <ScrollView
+        android:id="@+id/scroll_admin_nav"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="12dp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toTopOf="@id/nav_admin_logout"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/divider_admin_top">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 1. Dashboard -->
+            <LinearLayout
+                android:id="@+id/nav_admin_dashboard"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_dashboard"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_dashboard_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_dashboard"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Dashboard"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 2. Sales -->
+            <LinearLayout
+                android:id="@+id/nav_admin_sales"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_sales"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_sale_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_sales"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Sales"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 3. Sales Report -->
+            <LinearLayout
+                android:id="@+id/_report_admin_sales"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_sales_report"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_sales_report_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_sales_report"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Sales Report"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+
+            <!-- 3. Menu -->
+            <LinearLayout
+                android:id="@+id/nav_admin_menu"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_menu"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_menu_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_menu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Menu"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 4. Employees -->
+            <LinearLayout
+                android:id="@+id/nav_admin_employees"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_employees"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_employee_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_employees"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Employees"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 5. Settings -->
+            <LinearLayout
+                android:id="@+id/nav_admin_settings"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/iv_nav_admin_settings"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_outlined_box"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/baseline_settings_24"
+                    app:tint="#9CA3AF" />
+
+                <TextView
+                    android:id="@+id/tv_nav_admin_settings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Settings"
+                    android:textColor="#9CA3AF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ==================== 3. FOOTER / LOG OUT ==================== -->
+    <LinearLayout
+        android:id="@+id/nav_admin_logout"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <ImageView
+            android:id="@+id/iv_nav_admin_logout"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_outlined_box"
+            android:contentDescription="@null"
+            android:padding="6dp"
+            android:src="@drawable/baseline_logout_24"
+            app:tint="#F97316" />
+
+        <TextView
+            android:id="@+id/tv_nav_admin_logout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Log Out"
+            android:textColor="#9CA3AF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -15,6 +15,7 @@
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
+        android:tooltipText="Customer Info"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -22,6 +23,7 @@
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:layout_gravity="center"
+            android:contentDescription="Customer icon"
             android:src="@drawable/baseline_desc_24"
             app:tint="#4B5563" />
     </FrameLayout>
@@ -30,11 +32,15 @@
         android:id="@+id/tv_customer_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center"
         android:text="Customer's Name"
         android:textColor="#111827"
         android:textSize="15sp"
         android:textStyle="bold"
-        android:gravity="center"
+        android:tooltipText="Edit Customer Name"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/btn_customer_icon" />
@@ -43,10 +49,10 @@
         android:id="@+id/tv_order_id"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center"
         android:text="#0000"
         android:textColor="#9CA3AF"
         android:textSize="12sp"
-        android:gravity="center"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_customer_name" />
@@ -59,6 +65,7 @@
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
+        android:tooltipText="Edit Customer Name"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -66,6 +73,7 @@
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_gravity="center"
+            android:contentDescription="Edit customer button"
             android:src="@drawable/baseline_edit_24"
             app:tint="#4B5563" />
     </FrameLayout>
@@ -76,6 +84,9 @@
         android:layout_height="40dp"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_outlined_box"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:drawableEnd="@drawable/baseline_arrow_drop_down_24"
         android:gravity="center_vertical"
         android:hint="Order Type"
@@ -84,6 +95,7 @@
         android:textColor="#374151"
         android:textColorHint="#9CA3AF"
         android:textSize="13sp"
+        android:tooltipText="Select Order Type"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btn_customer_icon" />
@@ -209,6 +221,7 @@
                 android:textAllCaps="false"
                 android:textColor="#DC2626"
                 android:textSize="14sp"
+                android:tooltipText="Cancel Order"
                 app:strokeColor="#DC2626"
                 app:cornerRadius="8dp"
                 app:strokeWidth="1dp" />
@@ -224,6 +237,7 @@
                 android:textColor="@color/white"
                 android:textSize="15sp"
                 android:textStyle="bold"
+                android:tooltipText="Place Order"
                 app:cornerRadius="8dp" />
 
         </LinearLayout>

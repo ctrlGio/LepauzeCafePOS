@@ -17,6 +17,8 @@
         android:background="@drawable/bg_outlined_box"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:tooltipText="Menu"
         app:layout_constraintBottom_toBottomOf="@id/pill_shift_status"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/pill_shift_status">
@@ -40,6 +42,7 @@
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
+        android:tooltipText="Shift details"
         android:paddingStart="14dp"
         android:paddingTop="8dp"
         android:paddingEnd="12dp"
