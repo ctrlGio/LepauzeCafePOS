@@ -1,20 +1,22 @@
 package com.example.lepauzecafepos;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,6 +36,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.lepauzecafepos.model.CartItem;
 import com.example.lepauzecafepos.model.ShiftSession;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -47,15 +51,21 @@ public class MainActivity extends AppCompatActivity {
     private DrawerLayout drawerLayout;
     private View leftMenuDrawer;
     private FrameLayout layoutCatalogContainer;
-
     private View checkoutSidebar;
 
     private ShiftSession currentShift;
     private PopupWindow shiftPopupWindow;
+    private PopupWindow historyFilterPopupWindow;
 
     private String activeCashierName = "Demo Barista";
     private String activeCashierRole = "Barista";
     private boolean isHistoryViewActive = false;
+
+    private static final int HISTORY_PAGE_SIZE = 10;
+    private int currentHistoryPage = 1;
+    private int totalHistoryPages = 5;
+    private String selectedServiceFilter = "All";
+    private String selectedDateRangeFilter = "All";
 
     // Toolbar views (layout_toolbar.xml)
     private View btnMenuContainer;
@@ -122,7 +132,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 1. Read cashier info passed from LoginActivity (with safe defaults)
         String extraName = getIntent().getStringExtra(LoginActivity.EXTRA_CASHIER_NAME);
         String extraRole = getIntent().getStringExtra(LoginActivity.EXTRA_CASHIER_ROLE);
         if (extraName != null && !extraName.trim().isEmpty()) {
@@ -132,19 +141,11 @@ public class MainActivity extends AppCompatActivity {
             activeCashierRole = extraRole.trim();
         }
 
-        // 2. Bind toolbar views (layout_toolbar.xml)
         bindToolbarViews();
-
-        // 3. Bind left menu drawer views (layout_left_menu.xml)
         bindLeftMenuDrawer();
-
-        // 4. Bind checkout sidebar views (layout_checkout_sidebar.xml)
         bindSidebarInteractiveControls();
-
-        // 5. Handle hardware/gesture back press when drawer is open
         setupDrawerBackHandler();
 
-        // 6. Initialize sample shift for the logged-in user
         currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
         refreshShiftPill();
         refreshDrawerCashierInfo();
@@ -299,25 +300,275 @@ public class MainActivity extends AppCompatActivity {
                 .inflate(R.layout.fragment_history, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(historyView);
 
+        if (totalHistoryPages < 1) {
+            totalHistoryPages = 5;
+        }
+
         EditText etHistorySearch = historyView.findViewById(R.id.et_history_search);
-        ImageButton btnFilter = historyView.findViewById(R.id.btn_filter);
+        View btnFilter = historyView.findViewById(R.id.btn_filter);
         RecyclerView recyclerHistoryLogs = historyView.findViewById(R.id.recycler_history_logs);
         TextView tvPageIndicator = historyView.findViewById(R.id.tv_page_indicator);
 
         if (recyclerHistoryLogs != null) {
             recyclerHistoryLogs.setLayoutManager(new LinearLayoutManager(this));
-            // Attach your Order history RecyclerView.Adapter here
         }
 
+        Runnable refreshHistoryPaginationUi = () -> refreshHistoryDataAndPagination(
+                historyView,
+                tvPageIndicator,
+                0, // Replace 0 with your filtered orders list size once wired
+                () -> {
+                    // Load page slice for currentHistoryPage into your RecyclerView adapter here
+                }
+        );
+
+        refreshHistoryPaginationUi.run();
+
         if (btnFilter != null) {
-            btnFilter.setOnClickListener(v ->
-                    Toast.makeText(this, "Filter options coming next", Toast.LENGTH_SHORT).show()
-            );
+            btnFilter.setOnClickListener(v -> toggleHistoryFilterPopup(v, refreshHistoryPaginationUi));
+        }
+    }
+
+    private void rebuildHistoryPagination(View historyView,
+                                          TextView tvPageIndicator,
+                                          Runnable onPageChanged) {
+        if (totalHistoryPages < 1) {
+            totalHistoryPages = 1;
+        }
+        if (currentHistoryPage < 1) {
+            currentHistoryPage = 1;
+        } else if (currentHistoryPage > totalHistoryPages) {
+            currentHistoryPage = totalHistoryPages;
         }
 
         if (tvPageIndicator != null) {
-            tvPageIndicator.setText("Page 1 of 1");
+            tvPageIndicator.setText("Page " + currentHistoryPage + " of " + totalHistoryPages);
         }
+
+        Button btnPrev = historyView.findViewById(R.id.btn_page_first);
+        Button btnNext = historyView.findViewById(R.id.btn_page_next);
+
+        if (btnPrev != null) {
+            boolean canPrev = currentHistoryPage > 1;
+            btnPrev.setEnabled(canPrev);
+            btnPrev.setAlpha(canPrev ? 1.0f : 0.4f);
+            btnPrev.setOnClickListener(v -> {
+                if (currentHistoryPage > 1) {
+                    currentHistoryPage--;
+                    rebuildHistoryPagination(historyView, tvPageIndicator, onPageChanged);
+                    if (onPageChanged != null) onPageChanged.run();
+                }
+            });
+        }
+
+        if (btnNext != null) {
+            boolean canNext = currentHistoryPage < totalHistoryPages;
+            btnNext.setEnabled(canNext);
+            btnNext.setAlpha(canNext ? 1.0f : 0.4f);
+            btnNext.setOnClickListener(v -> {
+                if (currentHistoryPage < totalHistoryPages) {
+                    currentHistoryPage++;
+                    rebuildHistoryPagination(historyView, tvPageIndicator, onPageChanged);
+                    if (onPageChanged != null) onPageChanged.run();
+                }
+            });
+        }
+
+        ViewGroup pageNumbersContainer = historyView.findViewById(R.id.layout_page_numbers);
+        if (pageNumbersContainer == null) return;
+        pageNumbersContainer.removeAllViews();
+
+        int windowSize = 3;
+        int startPage = Math.max(1, currentHistoryPage - 1);
+        int endPage = Math.min(totalHistoryPages, startPage + windowSize - 1);
+        startPage = Math.max(1, endPage - windowSize + 1);
+
+        if (startPage > 1) {
+            pageNumbersContainer.addView(createPageButton(1, historyView, tvPageIndicator, onPageChanged));
+            if (startPage > 2) {
+                pageNumbersContainer.addView(createEllipsisView());
+            }
+        }
+
+        for (int page = startPage; page <= endPage; page++) {
+            pageNumbersContainer.addView(createPageButton(page, historyView, tvPageIndicator, onPageChanged));
+        }
+
+        if (endPage < totalHistoryPages) {
+            if (endPage < totalHistoryPages - 1) {
+                pageNumbersContainer.addView(createEllipsisView());
+            }
+            pageNumbersContainer.addView(createPageButton(totalHistoryPages, historyView, tvPageIndicator, onPageChanged));
+        }
+    }
+
+    private void refreshHistoryDataAndPagination(View historyView,
+                                                 TextView tvPageIndicator,
+                                                 int filteredItemCount,
+                                                 Runnable renderRows) {
+        int safeCount = Math.max(0, filteredItemCount);
+        totalHistoryPages = Math.max(1, (int) Math.ceil(safeCount / (double) HISTORY_PAGE_SIZE));
+
+        if (currentHistoryPage > totalHistoryPages) {
+            currentHistoryPage = totalHistoryPages;
+        } else if (currentHistoryPage < 1) {
+            currentHistoryPage = 1;
+        }
+
+        if (renderRows != null) {
+            renderRows.run();
+        }
+
+        rebuildHistoryPagination(historyView, tvPageIndicator, () -> {
+            if (renderRows != null) {
+                renderRows.run();
+            }
+        });
+    }
+
+    private Button createPageButton(int pageNumber,
+                                    View historyView,
+                                    TextView tvPageIndicator,
+                                    Runnable onPageChanged) {
+        int sizePx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 36, getResources().getDisplayMetrics());
+
+        Button btn = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(sizePx, sizePx);
+        btn.setLayoutParams(params);
+        btn.setMinWidth(0);
+        btn.setMinimumWidth(0);
+        btn.setPadding(0, 0, 0, 0);
+        btn.setText(String.valueOf(pageNumber));
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+
+        boolean isSelected = (pageNumber == currentHistoryPage);
+        if (isSelected) {
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#1A1F17")));
+            btn.setTextColor(Color.WHITE);
+        } else {
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            btn.setTextColor(Color.parseColor("#4B5563"));
+        }
+
+        btn.setOnClickListener(v -> {
+            if (currentHistoryPage != pageNumber) {
+                currentHistoryPage = pageNumber;
+                rebuildHistoryPagination(historyView, tvPageIndicator, onPageChanged);
+                if (onPageChanged != null) onPageChanged.run();
+            }
+        });
+
+        return btn;
+    }
+
+    private TextView createEllipsisView() {
+        int widthPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
+        int heightPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 36, getResources().getDisplayMetrics());
+
+        TextView tv = new TextView(this);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(widthPx, heightPx));
+        tv.setGravity(Gravity.CENTER);
+        tv.setText("...");
+        tv.setTextColor(Color.parseColor("#4B5563"));
+        return tv;
+    }
+
+    private void toggleHistoryFilterPopup(View anchorView, Runnable onFilterChanged) {
+        if (historyFilterPopupWindow != null && historyFilterPopupWindow.isShowing()) {
+            historyFilterPopupWindow.dismiss();
+            return;
+        }
+
+        View popupView = LayoutInflater.from(this)
+                .inflate(R.layout.popup_history_filter, null);
+
+        int widthPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 290, getResources().getDisplayMetrics());
+
+        historyFilterPopupWindow = new PopupWindow(
+                popupView,
+                widthPx,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true
+        );
+        historyFilterPopupWindow.setElevation(16f);
+
+        Chip chipServiceAll = popupView.findViewById(R.id.chip_service_all);
+        Chip chipServiceDineIn = popupView.findViewById(R.id.chip_service_dine_in);
+        Chip chipServiceTakeOut = popupView.findViewById(R.id.chip_service_take_out);
+        Chip chipServiceDelivery = popupView.findViewById(R.id.chip_service_delivery);
+
+        Chip chipRangeAll = popupView.findViewById(R.id.chip_range_all);
+        Chip chipRangeToday = popupView.findViewById(R.id.chip_range_today);
+        Chip chipRangeWeek = popupView.findViewById(R.id.chip_range_week);
+
+        Runnable applyCurrentSelectionsToChips = () -> {
+            if (chipServiceAll != null) chipServiceAll.setChecked("All".equals(selectedServiceFilter));
+            if (chipServiceDineIn != null) chipServiceDineIn.setChecked("Dine In".equals(selectedServiceFilter));
+            if (chipServiceTakeOut != null) chipServiceTakeOut.setChecked("Take Out".equals(selectedServiceFilter));
+            if (chipServiceDelivery != null) chipServiceDelivery.setChecked("Delivery".equals(selectedServiceFilter));
+
+            if (chipRangeAll != null) chipRangeAll.setChecked("All".equals(selectedDateRangeFilter));
+            if (chipRangeToday != null) chipRangeToday.setChecked("Today".equals(selectedDateRangeFilter));
+            if (chipRangeWeek != null) chipRangeWeek.setChecked("This Week".equals(selectedDateRangeFilter));
+        };
+        applyCurrentSelectionsToChips.run();
+
+        View btnReset = popupView.findViewById(R.id.btn_filter_reset);
+        if (btnReset != null) {
+            btnReset.setOnClickListener(v -> {
+                selectedServiceFilter = "All";
+                selectedDateRangeFilter = "All";
+                applyCurrentSelectionsToChips.run();
+            });
+        }
+
+        View btnCancel = popupView.findViewById(R.id.btn_filter_cancel);
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> historyFilterPopupWindow.dismiss());
+        }
+
+        View btnApply = popupView.findViewById(R.id.btn_filter_apply);
+        if (btnApply != null) {
+            btnApply.setOnClickListener(v -> {
+                if (chipServiceDineIn != null && chipServiceDineIn.isChecked()) {
+                    selectedServiceFilter = "Dine In";
+                } else if (chipServiceTakeOut != null && chipServiceTakeOut.isChecked()) {
+                    selectedServiceFilter = "Take Out";
+                } else if (chipServiceDelivery != null && chipServiceDelivery.isChecked()) {
+                    selectedServiceFilter = "Delivery";
+                } else {
+                    selectedServiceFilter = "All";
+                }
+
+                if (chipRangeToday != null && chipRangeToday.isChecked()) {
+                    selectedDateRangeFilter = "Today";
+                } else if (chipRangeWeek != null && chipRangeWeek.isChecked()) {
+                    selectedDateRangeFilter = "This Week";
+                } else {
+                    selectedDateRangeFilter = "All";
+                }
+
+                currentHistoryPage = 1;
+                if (onFilterChanged != null) {
+                    onFilterChanged.run();
+                }
+
+                historyFilterPopupWindow.dismiss();
+                Toast.makeText(
+                        this,
+                        "Filter: " + selectedServiceFilter + " · " + selectedDateRangeFilter,
+                        Toast.LENGTH_SHORT
+                ).show();
+            });
+        }
+
+        int yOffsetPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 6, getResources().getDisplayMetrics());
+        historyFilterPopupWindow.showAsDropDown(anchorView, -widthPx + anchorView.getWidth(), yOffsetPx);
     }
 
     private void showCatalogWorkspace() {
@@ -338,7 +589,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void bindCatalogViews(View catalogView) {
-        // Look up views inside layout_product_catalog.xml using catalogView.findViewById(...)
     }
 
     private void switchCashier() {
@@ -460,6 +710,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void styleDiscountPresetButtons(MaterialButton btnNone,
+                                            MaterialButton btn10,
+                                            MaterialButton btn20,
+                                            int selectedPreset) {
+        int activeGreen = Color.parseColor("#0F7648");
+        int softGreenFill = Color.parseColor("#ECFDF5");
+        int neutralText = Color.parseColor("#374151");
+        int neutralStroke = Color.parseColor("#D1D5DB");
+        int transparent = Color.TRANSPARENT;
+
+        MaterialButton[] buttons = new MaterialButton[]{btnNone, btn10, btn20};
+        for (int i = 0; i < buttons.length; i++) {
+            MaterialButton btn = buttons[i];
+            if (btn == null) continue;
+            boolean isSelected = (i == selectedPreset);
+            btn.setTextColor(isSelected ? activeGreen : neutralText);
+            btn.setStrokeColor(ColorStateList.valueOf(isSelected ? activeGreen : neutralStroke));
+            btn.setBackgroundTintList(ColorStateList.valueOf(isSelected ? softGreenFill : transparent));
+        }
+    }
+
     private void showDiscountDialog() {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_discount, null);
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -470,52 +741,103 @@ public class MainActivity extends AppCompatActivity {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
+        MaterialButton btnNone = dialogView.findViewById(R.id.btn_discount_none);
+        MaterialButton btn10 = dialogView.findViewById(R.id.btn_discount_10);
+        MaterialButton btn20 = dialogView.findViewById(R.id.btn_discount_20);
         EditText etCustomPeso = dialogView.findViewById(R.id.et_custom_discount_peso);
 
-        dialogView.findViewById(R.id.btn_discount_none).setOnClickListener(v -> {
-            discountRate = 0.0;
-            fixedDiscountAmount = 0.0;
-            if (tvDiscountLabel != null) tvDiscountLabel.setText("Add discount");
-            refreshOrderTotals();
-            dialog.dismiss();
-        });
+        int initialPreset = -1;
+        if (fixedDiscountAmount <= 0.0) {
+            if (Math.abs(discountRate - 0.0) < 0.0001) initialPreset = 0;
+            else if (Math.abs(discountRate - 0.10) < 0.0001) initialPreset = 1;
+            else if (Math.abs(discountRate - 0.20) < 0.0001) initialPreset = 2;
+        }
+        final int[] selectedPreset = {initialPreset};
+        styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
 
-        dialogView.findViewById(R.id.btn_discount_10).setOnClickListener(v -> {
-            discountRate = 0.10;
-            fixedDiscountAmount = 0.0;
-            if (tvDiscountLabel != null) tvDiscountLabel.setText("10% Discount");
-            refreshOrderTotals();
-            dialog.dismiss();
-        });
+        if (btnNone != null) {
+            btnNone.setOnClickListener(v -> {
+                selectedPreset[0] = 0;
+                if (etCustomPeso != null) etCustomPeso.setText("");
+                styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
+                discountRate = 0.0;
+                fixedDiscountAmount = 0.0;
+                if (tvDiscountLabel != null) tvDiscountLabel.setText("Add discount");
+                refreshOrderTotals();
+                dialog.dismiss();
+            });
+        }
 
-        dialogView.findViewById(R.id.btn_discount_20).setOnClickListener(v -> {
-            discountRate = 0.20;
-            fixedDiscountAmount = 0.0;
-            if (tvDiscountLabel != null) tvDiscountLabel.setText("20% Discount (PWD/Senior)");
-            refreshOrderTotals();
-            dialog.dismiss();
-        });
+        if (btn10 != null) {
+            btn10.setOnClickListener(v -> {
+                selectedPreset[0] = 1;
+                if (etCustomPeso != null) etCustomPeso.setText("");
+                styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
+                discountRate = 0.10;
+                fixedDiscountAmount = 0.0;
+                if (tvDiscountLabel != null) tvDiscountLabel.setText("10% Discount");
+                refreshOrderTotals();
+                dialog.dismiss();
+            });
+        }
 
-        dialogView.findViewById(R.id.btn_cancel_discount).setOnClickListener(v -> dialog.dismiss());
+        if (btn20 != null) {
+            btn20.setOnClickListener(v -> {
+                selectedPreset[0] = 2;
+                if (etCustomPeso != null) etCustomPeso.setText("");
+                styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
+                discountRate = 0.20;
+                fixedDiscountAmount = 0.0;
+                if (tvDiscountLabel != null) tvDiscountLabel.setText("20% Discount (PWD/Senior)");
+                refreshOrderTotals();
+                dialog.dismiss();
+            });
+        }
 
-        dialogView.findViewById(R.id.btn_apply_discount).setOnClickListener(v -> {
-            String raw = etCustomPeso.getText().toString().trim();
-            if (!raw.isEmpty()) {
-                try {
-                    double pesoOff = Math.max(0.0, Double.parseDouble(raw));
-                    discountRate = 0.0;
-                    fixedDiscountAmount = pesoOff;
-                    if (tvDiscountLabel != null) {
-                        tvDiscountLabel.setText(pesoOff > 0
-                                ? "Discount (-" + formatPeso(pesoOff) + ")"
-                                : "Add discount");
+        if (etCustomPeso != null) {
+            etCustomPeso.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    if (s.toString().trim().length() > 0) {
+                        selectedPreset[0] = -1;
+                        styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
                     }
-                    refreshOrderTotals();
-                } catch (NumberFormatException ignored) {
                 }
-            }
-            dialog.dismiss();
-        });
+
+                @Override
+                public void afterTextChanged(Editable s) { }
+            });
+        }
+
+        View btnCancel = dialogView.findViewById(R.id.btn_cancel_discount);
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        View btnApply = dialogView.findViewById(R.id.btn_apply_discount);
+        if (btnApply != null) {
+            btnApply.setOnClickListener(v -> {
+                String raw = etCustomPeso != null ? etCustomPeso.getText().toString().trim() : "";
+                if (!raw.isEmpty()) {
+                    try {
+                        double pesoOff = Math.max(0.0, Double.parseDouble(raw));
+                        discountRate = 0.0;
+                        fixedDiscountAmount = pesoOff;
+                        if (tvDiscountLabel != null) {
+                            tvDiscountLabel.setText(pesoOff > 0
+                                    ? "Discount (-" + formatPeso(pesoOff) + ")"
+                                    : "Add discount");
+                        }
+                        refreshOrderTotals();
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                dialog.dismiss();
+            });
+        }
 
         dialog.show();
     }
@@ -545,10 +867,15 @@ public class MainActivity extends AppCompatActivity {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        dialogView.findViewById(R.id.btn_close_payment_dialog).setOnClickListener(v -> dialog.dismiss());
+        View btnClosePayment = dialogView.findViewById(R.id.btn_close_payment_dialog);
+        if (btnClosePayment != null) {
+            btnClosePayment.setOnClickListener(v -> dialog.dismiss());
+        }
 
         TextView tvTotal = dialogView.findViewById(R.id.tv_payment_total);
-        tvTotal.setText(formatPeso(orderTotal));
+        if (tvTotal != null) {
+            tvTotal.setText(formatPeso(orderTotal));
+        }
 
         EditText etCashReceived = dialogView.findViewById(R.id.et_cash_received);
         TextView tvChange = dialogView.findViewById(R.id.tv_payment_change);
@@ -566,29 +893,46 @@ public class MainActivity extends AppCompatActivity {
             int activeGreen = Color.parseColor("#0F7648");
             int inactiveGray = Color.parseColor("#4B5563");
 
-            btnDineInModal.setBackgroundResource(isDineIn ? R.drawable.bg_segmented_tab_active : android.R.color.transparent);
-            ivDineInModal.setColorFilter(isDineIn ? activeGreen : inactiveGray);
-            tvDineInModal.setTextColor(isDineIn ? activeGreen : inactiveGray);
+            if (btnDineInModal != null) {
+                btnDineInModal.setBackgroundResource(isDineIn ? R.drawable.bg_segmented_tab_active : android.R.color.transparent);
+            }
+            if (ivDineInModal != null) {
+                ivDineInModal.setColorFilter(isDineIn ? activeGreen : inactiveGray);
+            }
+            if (tvDineInModal != null) {
+                tvDineInModal.setTextColor(isDineIn ? activeGreen : inactiveGray);
+            }
 
-            btnTakeOutModal.setBackgroundResource(!isDineIn ? R.drawable.bg_segmented_tab_active : android.R.color.transparent);
-            ivTakeOutModal.setColorFilter(!isDineIn ? activeGreen : inactiveGray);
-            tvTakeOutModal.setTextColor(!isDineIn ? activeGreen : inactiveGray);
+            if (btnTakeOutModal != null) {
+                btnTakeOutModal.setBackgroundResource(!isDineIn ? R.drawable.bg_segmented_tab_active : android.R.color.transparent);
+            }
+            if (ivTakeOutModal != null) {
+                ivTakeOutModal.setColorFilter(!isDineIn ? activeGreen : inactiveGray);
+            }
+            if (tvTakeOutModal != null) {
+                tvTakeOutModal.setTextColor(!isDineIn ? activeGreen : inactiveGray);
+            }
         };
         syncModalOrderType.run();
 
-        btnDineInModal.setOnClickListener(v -> {
-            dialogOrderType[0] = "Dine In";
-            setOrderTypeSelection("Dine In");
-            syncModalOrderType.run();
-        });
+        if (btnDineInModal != null) {
+            btnDineInModal.setOnClickListener(v -> {
+                dialogOrderType[0] = "Dine In";
+                setOrderTypeSelection("Dine In");
+                syncModalOrderType.run();
+            });
+        }
 
-        btnTakeOutModal.setOnClickListener(v -> {
-            dialogOrderType[0] = "Take Out";
-            setOrderTypeSelection("Take Out");
-            syncModalOrderType.run();
-        });
+        if (btnTakeOutModal != null) {
+            btnTakeOutModal.setOnClickListener(v -> {
+                dialogOrderType[0] = "Take Out";
+                setOrderTypeSelection("Take Out");
+                syncModalOrderType.run();
+            });
+        }
 
         Runnable updateChangeLabel = () -> {
+            if (tvChange == null || etCashReceived == null) return;
             String raw = etCashReceived.getText().toString().trim();
             double received = 0.0;
             if (!raw.isEmpty()) {
@@ -601,61 +945,78 @@ public class MainActivity extends AppCompatActivity {
             tvChange.setText("Change: " + formatPeso(change));
         };
 
-        etCashReceived.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+        if (etCashReceived != null) {
+            etCashReceived.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                updateChangeLabel.run();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) { }
-        });
-
-        dialogView.findViewById(R.id.btn_cash_100).setOnClickListener(v ->
-                etCashReceived.setText("100.00"));
-        dialogView.findViewById(R.id.btn_cash_500).setOnClickListener(v ->
-                etCashReceived.setText("500.00"));
-        dialogView.findViewById(R.id.btn_cash_1000).setOnClickListener(v ->
-                etCashReceived.setText("1000.00"));
-        dialogView.findViewById(R.id.btn_exact_payment).setOnClickListener(v ->
-                etCashReceived.setText(String.format(Locale.US, "%.2f", orderTotal)));
-
-        dialogView.findViewById(R.id.btn_confirm_payment).setOnClickListener(v -> {
-            String raw = etCashReceived.getText().toString().trim();
-            double received = 0.0;
-            if (!raw.isEmpty()) {
-                try {
-                    received = Double.parseDouble(raw);
-                } catch (NumberFormatException ignored) {
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    updateChangeLabel.run();
                 }
-            }
 
-            if (received < orderTotal) {
-                Toast.makeText(this, "Cash received is less than Total.", Toast.LENGTH_SHORT).show();
-                return;
-            }
+                @Override
+                public void afterTextChanged(Editable s) { }
+            });
+        }
 
-            double change = received - orderTotal;
-            if (currentShift != null && currentShift.isActive) {
-                currentShift.recordSale(orderTotal, true);
-                refreshShiftPill();
-            }
+        View btnCash100 = dialogView.findViewById(R.id.btn_cash_100);
+        if (btnCash100 != null && etCashReceived != null) {
+            btnCash100.setOnClickListener(v -> etCashReceived.setText("100.00"));
+        }
 
-            cartItems.clear();
-            currentSubtotal = 0.0;
-            discountRate = 0.0;
-            fixedDiscountAmount = 0.0;
-            if (tvDiscountLabel != null) {
-                tvDiscountLabel.setText("Add discount");
-            }
-            refreshOrderTotals();
+        View btnCash500 = dialogView.findViewById(R.id.btn_cash_500);
+        if (btnCash500 != null && etCashReceived != null) {
+            btnCash500.setOnClickListener(v -> etCashReceived.setText("500.00"));
+        }
 
-            dialog.dismiss();
-            Toast.makeText(this, "Payment confirmed · Change: " + formatPeso(change), Toast.LENGTH_LONG).show();
-        });
+        View btnCash1000 = dialogView.findViewById(R.id.btn_cash_1000);
+        if (btnCash1000 != null && etCashReceived != null) {
+            btnCash1000.setOnClickListener(v -> etCashReceived.setText("1000.00"));
+        }
+
+        View btnExact = dialogView.findViewById(R.id.btn_exact_payment);
+        if (btnExact != null && etCashReceived != null) {
+            btnExact.setOnClickListener(v ->
+                    etCashReceived.setText(String.format(Locale.US, "%.2f", orderTotal)));
+        }
+
+        View btnConfirm = dialogView.findViewById(R.id.btn_confirm_payment);
+        if (btnConfirm != null) {
+            btnConfirm.setOnClickListener(v -> {
+                String raw = etCashReceived != null ? etCashReceived.getText().toString().trim() : "";
+                double received = 0.0;
+                if (!raw.isEmpty()) {
+                    try {
+                        received = Double.parseDouble(raw);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+
+                if (received < orderTotal) {
+                    Toast.makeText(this, "Cash received is less than Total.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                double change = received - orderTotal;
+                if (currentShift != null && currentShift.isActive) {
+                    currentShift.recordSale(orderTotal, true);
+                    refreshShiftPill();
+                }
+
+                cartItems.clear();
+                currentSubtotal = 0.0;
+                discountRate = 0.0;
+                fixedDiscountAmount = 0.0;
+                if (tvDiscountLabel != null) {
+                    tvDiscountLabel.setText("Add discount");
+                }
+                refreshOrderTotals();
+
+                dialog.dismiss();
+                Toast.makeText(this, "Payment confirmed · Change: " + formatPeso(change), Toast.LENGTH_LONG).show();
+            });
+        }
 
         dialog.show();
     }

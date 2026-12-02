@@ -215,9 +215,11 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <Button
+                android:id="@+id/btn_page_first"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
@@ -227,54 +229,15 @@
                 android:textColor="#6B7280"
                 android:textSize="12sp" />
 
-            <Button
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:backgroundTint="#1A1F17"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="1"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+            <LinearLayout
+                android:id="@+id/layout_page_numbers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
 
             <Button
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="2"
-                android:textColor="#4B5563"
-                android:textSize="12sp" />
-
-            <Button
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="3"
-                android:textColor="#4B5563"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="24dp"
-                android:layout_height="36dp"
-                android:gravity="center"
-                android:text="..."
-                android:textColor="#4B5563" />
-
-            <Button
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="5"
-                android:textColor="#4B5563"
-                android:textSize="12sp" />
-
-            <Button
+                android:id="@+id/btn_page_next"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
