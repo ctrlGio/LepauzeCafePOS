@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/rounded_white_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header: Payment + Close X -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Payment"
+                android:textColor="#161415"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_close_payment_dialog"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Close payment modal"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="#374151" />
+        </LinearLayout>
+
+        <!-- Total Amount -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:text="Total"
+            android:textColor="#6B7280"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_payment_total"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="2dp"
+            android:text="₱0.00"
+            android:textColor="#161415"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- Segmented Dine in / Take out -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_segmented_track"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <LinearLayout
+                android:id="@+id/btn_payment_dine_in"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_segmented_tab_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_payment_dine_in"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="Dine in"
+                    android:src="@drawable/ic_dine_in"
+                    app:tint="#0F7648" />
+
+                <TextView
+                    android:id="@+id/tv_payment_dine_in"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Dine in"
+                    android:textColor="#0F7648"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_payment_take_out"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_payment_take_out"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="Take out"
+                    android:src="@drawable/ic_take_out"
+                    app:tint="#4B5563" />
+
+                <TextView
+                    android:id="@+id/tv_payment_take_out"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Take out"
+                    android:textColor="#4B5563"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Demo Banner -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#FEF3C7"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="DEMO TRANSACTION — NO REAL PAYMENT WILL BE PROCESSED"
+            android:textColor="#92400E"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <!-- Payment Method Chips (Cash selected by default) -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_payment_method"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_cash"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Cash"
+                android:textColor="#0F7648"
+                android:textStyle="bold"
+                app:chipBackgroundColor="#FFFFFF"
+                app:chipStrokeColor="#0F7648"
+                app:chipStrokeWidth="1.5dp" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Cash Received Input -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Cash received"
+            android:textColor="#4B5563"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/et_cash_received"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_outlined_box"
+            android:hint="0.00"
+            android:inputType="numberDecimal"
+            android:paddingHorizontal="14dp"
+            android:textColor="#161415"
+            android:textColorHint="#9CA3AF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Quick Peso Presets + Exact Payment -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_cash_100"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="0.85"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="₱100"
+                android:textAllCaps="false"
+                android:textColor="#374151"
+                android:textSize="12sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#D1D5DB" />
+
+            <Button
+                android:id="@+id/btn_cash_500"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="0.85"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="₱500"
+                android:textAllCaps="false"
+                android:textColor="#374151"
+                android:textSize="12sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#D1D5DB" />
+
+            <Button
+                android:id="@+id/btn_cash_1000"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="0.95"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="₱1,000"
+                android:textAllCaps="false"
+                android:textColor="#374151"
+                android:textSize="12sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#D1D5DB" />
+
+            <Button
+                android:id="@+id/btn_exact_payment"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1.35"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Exact Payment"
+                android:textAllCaps="false"
+                android:textColor="#0F7648"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="8dp"
+                app:strokeColor="#0F7648" />
+        </LinearLayout>
+
+        <!-- Change Readout -->
+        <TextView
+            android:id="@+id/tv_payment_change"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="end"
+            android:text="Change: ₱0.00"
+            android:textColor="#6B7280"
+            android:textSize="12sp" />
+
+        <!-- Confirm Payment CTA -->
+        <Button
+            android:id="@+id/btn_confirm_payment"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="#0F7648"
+            android:text="Confirm payment"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
