@@ -20,6 +20,10 @@
             android:name=".AdminActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".UserAccountActivity"
+            android:exported="false" />
+
         <!-- Login Activity (Set as the starting activity) -->
         <activity
             android:name=".LoginActivity"
