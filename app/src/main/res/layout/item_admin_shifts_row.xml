@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/row_admin_shifts_entry"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="20dp">
+
+    <!-- Employee -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2.0"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_shifts_row_avatar"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="#0F7648"
+            android:gravity="center"
+            android:text="D"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_shifts_row_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Demo Owner"
+            android:textColor="#111827"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Role Pill -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.1"
+        android:gravity="start|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_shifts_row_role"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#E4F3EC"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="Owner"
+            android:textColor="#0F7648"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Started -->
+    <TextView
+        android:id="@+id/tv_shifts_row_started"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:text="Dec 3, 4:56 AM"
+        android:textColor="#374151"
+        android:textSize="12sp" />
+
+    <!-- Duration -->
+    <TextView
+        android:id="@+id/tv_shifts_row_duration"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:text="3h 21m"
+        android:textColor="#374151"
+        android:textSize="12sp" />
+
+    <!-- Opening Cash -->
+    <TextView
+        android:id="@+id/tv_shifts_row_opening"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.1"
+        android:text="₱0.00"
+        android:textColor="#374151"
+        android:textSize="12sp" />
+
+    <!-- Sales -->
+    <TextView
+        android:id="@+id/tv_shifts_row_sales"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:text="₱1,525.00"
+        android:textColor="#111827"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Status Badge -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:gravity="start|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_shifts_row_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#E4F3EC"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="Active"
+            android:textColor="#0F7648"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Chevron -->
+    <ImageView
+        android:id="@+id/iv_shifts_row_chevron"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:contentDescription="@null"
+        android:src="@android:drawable/ic_media_play"
+        app:tint="#9CA3AF" />
+</LinearLayout>

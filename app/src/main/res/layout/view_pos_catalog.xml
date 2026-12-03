@@ -89,7 +89,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_all_items_label"
         app:spanCount="3"
-        tools:listitem="@layout/item_product_card" />
+        tools:listitem="@layout/item_pos_product_card" />
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

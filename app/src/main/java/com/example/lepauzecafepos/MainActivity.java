@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
@@ -38,6 +39,8 @@ import com.example.lepauzecafepos.model.CartItem;
 import com.example.lepauzecafepos.model.ShiftSession;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.tabs.TabLayout;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -50,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
 
     private DrawerLayout drawerLayout;
     private View leftMenuDrawer;
+    private View adminDrawer;
     private FrameLayout layoutCatalogContainer;
     private View checkoutSidebar;
 
@@ -60,6 +64,9 @@ public class MainActivity extends AppCompatActivity {
     private String activeCashierName = "Demo Barista";
     private String activeCashierRole = "Barista";
     private boolean isHistoryViewActive = false;
+    private boolean isAdminMenuActive = false;
+
+    private final List<String> adminCategories = new ArrayList<>();
 
     private static final int HISTORY_PAGE_SIZE = 10;
     private int currentHistoryPage = 1;
@@ -74,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvShiftStatus;
     private TextView tvShiftDetails;
 
-    // Left drawer views (layout_left_menu.xml)
+    // Cashier left drawer views (layout_left_menu.xml)
     private View btnCollapseMenu;
     private View cardCashier;
     private TextView tvDrawerCashierName;
@@ -86,6 +93,17 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivNavHistory;
     private TextView tvNavHistory;
     private View navLogout;
+
+    // Admin drawer views (layout_admin_drawer.xml / layout_admin_drawer_root)
+    private ImageButton btnAdminCollapseMenu;
+    private View navAdminDashboard;
+    private View navAdminSalesReport;
+    private View navAdminMenu;
+    private ImageView ivNavAdminMenu;
+    private TextView tvNavAdminMenu;
+    private View navAdminEmployees;
+    private View navAdminSettings;
+    private View navAdminLogout;
 
     // Checkout sidebar views & order state (layout_checkout_sidebar.xml)
     private View btnEditCustomer;
@@ -120,6 +138,7 @@ public class MainActivity extends AppCompatActivity {
 
         drawerLayout = findViewById(R.id.drawer_layout);
         leftMenuDrawer = findViewById(R.id.include_left_menu);
+        adminDrawer = findViewById(R.id.layout_admin_drawer_root);
         layoutCatalogContainer = findViewById(R.id.layout_catalog_container);
         checkoutSidebar = findViewById(R.id.include_checkout_sidebar);
 
@@ -143,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
 
         bindToolbarViews();
         bindLeftMenuDrawer();
+        bindAdminDrawer();
         bindSidebarInteractiveControls();
         setupDrawerBackHandler();
 
@@ -150,7 +170,30 @@ public class MainActivity extends AppCompatActivity {
         refreshShiftPill();
         refreshDrawerCashierInfo();
 
-        showCatalogWorkspace();
+        if (isAdminUser()) {
+            openAdminMenuWorkspace();
+        } else {
+            showCatalogWorkspace();
+        }
+    }
+
+    private boolean isAdminUser() {
+        return "Admin".equalsIgnoreCase(activeCashierRole);
+    }
+
+    private View getActiveDrawerView() {
+        if (isAdminUser() && adminDrawer != null) {
+            return adminDrawer;
+        }
+        return leftMenuDrawer;
+    }
+
+    private void handleAdminMenuAccess() {
+        if (!isAdminUser()) {
+            Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        openAdminMenuWorkspace();
     }
 
     private void bindToolbarViews() {
@@ -162,7 +205,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (btnMenuContainer != null) {
             TooltipCompat.setTooltipText(btnMenuContainer, "Menu");
-            btnMenuContainer.setOnClickListener(v -> toggleLeftMenuDrawer());
+            btnMenuContainer.setOnClickListener(v -> toggleActiveDrawer());
         }
 
         if (pillShiftStatus != null) {
@@ -190,7 +233,7 @@ public class MainActivity extends AppCompatActivity {
         navLogout = leftMenuDrawer.findViewById(R.id.nav_logout);
 
         if (btnCollapseMenu != null) {
-            btnCollapseMenu.setOnClickListener(v -> closeLeftMenuDrawer());
+            btnCollapseMenu.setOnClickListener(v -> closeAllDrawers());
         }
 
         if (cardCashier != null) {
@@ -199,14 +242,14 @@ public class MainActivity extends AppCompatActivity {
 
         if (navCashier != null) {
             navCashier.setOnClickListener(v -> {
-                closeLeftMenuDrawer();
+                closeAllDrawers();
                 showCatalogWorkspace();
             });
         }
 
         if (navHistory != null) {
             navHistory.setOnClickListener(v -> {
-                closeLeftMenuDrawer();
+                closeAllDrawers();
                 openOrderHistoryWorkspace();
             });
         }
@@ -216,6 +259,65 @@ public class MainActivity extends AppCompatActivity {
         }
 
         updateDrawerActiveState(false);
+    }
+
+    private void bindAdminDrawer() {
+        if (adminDrawer == null) return;
+
+        btnAdminCollapseMenu = adminDrawer.findViewById(R.id.btn_admin_collapse_menu);
+        navAdminDashboard = adminDrawer.findViewById(R.id.nav_admin_dashboard);
+        navAdminSalesReport = adminDrawer.findViewById(R.id._report_admin_sales);
+        navAdminMenu = adminDrawer.findViewById(R.id.nav_admin_menu);
+        ivNavAdminMenu = adminDrawer.findViewById(R.id.iv_nav_admin_menu);
+        tvNavAdminMenu = adminDrawer.findViewById(R.id.tv_nav_admin_menu);
+        navAdminEmployees = adminDrawer.findViewById(R.id.nav_admin_employees);
+        navAdminSettings = adminDrawer.findViewById(R.id.nav_admin_settings);
+        navAdminLogout = adminDrawer.findViewById(R.id.nav_admin_logout);
+
+        if (btnAdminCollapseMenu != null) {
+            btnAdminCollapseMenu.setOnClickListener(v -> closeAllDrawers());
+        }
+
+        if (navAdminDashboard != null) {
+            navAdminDashboard.setOnClickListener(v -> {
+                closeAllDrawers();
+                Toast.makeText(this, "Dashboard view coming soon", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (navAdminSalesReport != null) {
+            navAdminSalesReport.setOnClickListener(v -> {
+                closeAllDrawers();
+                openOrderHistoryWorkspace();
+            });
+        }
+
+        if (navAdminMenu != null) {
+            navAdminMenu.setOnClickListener(v -> {
+                closeAllDrawers();
+                handleAdminMenuAccess();
+            });
+        }
+
+        if (navAdminEmployees != null) {
+            navAdminEmployees.setOnClickListener(v -> {
+                closeAllDrawers();
+                Toast.makeText(this, "Employees view coming soon", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (navAdminSettings != null) {
+            navAdminSettings.setOnClickListener(v -> {
+                closeAllDrawers();
+                Toast.makeText(this, "Settings view coming soon", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (navAdminLogout != null) {
+            navAdminLogout.setOnClickListener(v -> switchCashier());
+        }
+
+        updateAdminDrawerActiveState(false);
     }
 
     private void refreshDrawerCashierInfo() {
@@ -252,31 +354,61 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void toggleLeftMenuDrawer() {
-        if (drawerLayout == null) return;
+    private void updateAdminDrawerActiveState(boolean menuSelected) {
+        int activeColor = Color.parseColor("#0F7648");
+        int inactiveColor = Color.parseColor("#9CA3AF");
 
-        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-        } else {
-            drawerLayout.openDrawer(GravityCompat.START);
+        if (ivNavAdminMenu != null) {
+            ivNavAdminMenu.setColorFilter(menuSelected ? activeColor : inactiveColor);
+        }
+        if (tvNavAdminMenu != null) {
+            tvNavAdminMenu.setTextColor(menuSelected ? activeColor : inactiveColor);
         }
     }
 
-    private void closeLeftMenuDrawer() {
-        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+    private void toggleActiveDrawer() {
+        if (drawerLayout == null) return;
+
+        View targetDrawer = getActiveDrawerView();
+        if (targetDrawer == null) return;
+
+        if (drawerLayout.isDrawerOpen(targetDrawer)) {
+            drawerLayout.closeDrawer(targetDrawer);
+        } else {
+            closeAllDrawers();
+            drawerLayout.openDrawer(targetDrawer);
+        }
+    }
+
+    private void closeAllDrawers() {
+        if (drawerLayout == null) return;
+        if (leftMenuDrawer != null && drawerLayout.isDrawerOpen(leftMenuDrawer)) {
+            drawerLayout.closeDrawer(leftMenuDrawer);
+        }
+        if (adminDrawer != null && drawerLayout.isDrawerOpen(adminDrawer)) {
+            drawerLayout.closeDrawer(adminDrawer);
+        }
+        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
             drawerLayout.closeDrawer(GravityCompat.START);
         }
+    }
+
+    private boolean isAnyDrawerOpen() {
+        if (drawerLayout == null) return false;
+        boolean leftOpen = leftMenuDrawer != null && drawerLayout.isDrawerOpen(leftMenuDrawer);
+        boolean adminOpen = adminDrawer != null && drawerLayout.isDrawerOpen(adminDrawer);
+        return leftOpen || adminOpen || drawerLayout.isDrawerOpen(GravityCompat.START);
     }
 
     private void setupDrawerBackHandler() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
+                if (isAnyDrawerOpen()) {
+                    closeAllDrawers();
                     return;
                 }
-                if (isHistoryViewActive) {
+                if (isAdminMenuActive || isHistoryViewActive) {
                     showCatalogWorkspace();
                     return;
                 }
@@ -286,8 +418,421 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // ==================== ADMIN MENU & CUSTOMIZATIONS WORKSPACE ====================
+
+    private void openAdminMenuWorkspace() {
+        if (!isAdminUser()) {
+            Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        isAdminMenuActive = true;
+        isHistoryViewActive = false;
+        updateDrawerActiveState(false);
+        updateAdminDrawerActiveState(true);
+
+        if (checkoutSidebar != null) {
+            checkoutSidebar.setVisibility(View.GONE);
+        }
+
+        if (layoutCatalogContainer == null) return;
+        layoutCatalogContainer.removeAllViews();
+
+        View menuView = LayoutInflater.from(this)
+                .inflate(R.layout.view_admin_menu, layoutCatalogContainer, false);
+        layoutCatalogContainer.addView(menuView);
+
+        TabLayout tabMode = menuView.findViewById(R.id.tab_menu_mode);
+        bindMenuModeTabs(tabMode, 0);
+
+        ChipGroup chipGroupMenuCategories = menuView.findViewById(R.id.chip_group_menu_categories);
+        populateMenuFilterChips(chipGroupMenuCategories);
+
+        RecyclerView recyclerMenuItems = menuView.findViewById(R.id.recycler_menu_items);
+        if (recyclerMenuItems != null) {
+            recyclerMenuItems.setLayoutManager(new LinearLayoutManager(this));
+            // Attach menu items adapter here; on item click, call showEditMenuItemDialog(...)
+        }
+
+        View btnAddItems = menuView.findViewById(R.id.btn_add_menu_item);
+        if (btnAddItems != null) {
+            btnAddItems.setOnClickListener(v -> showNewMenuItemDialog(chipGroupMenuCategories));
+        }
+    }
+
+    private void openAdminCustomizationsWorkspace() {
+        if (!isAdminUser()) {
+            Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        isAdminMenuActive = true;
+        isHistoryViewActive = false;
+        updateDrawerActiveState(false);
+        updateAdminDrawerActiveState(true);
+
+        if (checkoutSidebar != null) {
+            checkoutSidebar.setVisibility(View.GONE);
+        }
+
+        if (layoutCatalogContainer == null) return;
+        layoutCatalogContainer.removeAllViews();
+
+        View customizationsView = LayoutInflater.from(this)
+                .inflate(R.layout.view_admin_customizations, layoutCatalogContainer, false);
+        layoutCatalogContainer.addView(customizationsView);
+
+        TabLayout tabMode = customizationsView.findViewById(R.id.tab_customizations_mode);
+        bindMenuModeTabs(tabMode, 1);
+
+        RecyclerView recyclerActive = customizationsView.findViewById(R.id.recycler_active_customizations);
+        if (recyclerActive != null) {
+            recyclerActive.setLayoutManager(new LinearLayoutManager(this));
+            // Attach active customizations adapter here (empty until DB loads)
+        }
+
+        View btnNewCustomization = customizationsView.findViewById(R.id.btn_new_customization);
+        if (btnNewCustomization != null) {
+            btnNewCustomization.setOnClickListener(v -> showNewCustomizationDialog());
+        }
+    }
+
+    private void bindMenuModeTabs(TabLayout tabLayout, int selectedIndex) {
+        if (tabLayout == null) return;
+
+        TabLayout.Tab targetTab = tabLayout.getTabAt(selectedIndex);
+        if (targetTab != null && !targetTab.isSelected()) {
+            targetTab.select();
+        }
+
+        tabLayout.clearOnTabSelectedListeners();
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                int pos = tab.getPosition();
+                if (pos == 0 && !isCurrentAdminMenuTab()) {
+                    openAdminMenuWorkspace();
+                } else if (pos == 1) {
+                    openAdminCustomizationsWorkspace();
+                }
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) { }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) { }
+        });
+    }
+
+    private boolean isCurrentAdminMenuTab() {
+        return layoutCatalogContainer != null
+                && layoutCatalogContainer.findViewById(R.id.tab_menu_mode) != null;
+    }
+
+    private void populateMenuFilterChips(ChipGroup chipGroupMenuCategories) {
+        if (chipGroupMenuCategories == null) return;
+
+        for (int i = chipGroupMenuCategories.getChildCount() - 1; i >= 0; i--) {
+            View child = chipGroupMenuCategories.getChildAt(i);
+            if (child.getId() != R.id.chip_category_all) {
+                chipGroupMenuCategories.removeViewAt(i);
+            }
+        }
+
+        for (String category : adminCategories) {
+            appendCategoryChip(chipGroupMenuCategories, category, null, false);
+        }
+    }
+
+    private void populateItemDialogCategoryChips(ChipGroup chipGroup, Chip chipAddNew) {
+        if (chipGroup == null) return;
+
+        for (int i = chipGroup.getChildCount() - 1; i >= 0; i--) {
+            View child = chipGroup.getChildAt(i);
+            if (child != chipAddNew) {
+                chipGroup.removeViewAt(i);
+            }
+        }
+
+        for (String category : adminCategories) {
+            appendCategoryChip(chipGroup, category, chipAddNew, false);
+        }
+    }
+
+    private void appendCategoryChip(ChipGroup chipGroup,
+                                    String categoryName,
+                                    Chip insertBeforeChip,
+                                    boolean checked) {
+        if (chipGroup == null || categoryName == null || categoryName.trim().isEmpty()) return;
+
+        Chip chip = new Chip(this);
+        chip.setId(View.generateViewId());
+        chip.setText(categoryName.trim());
+        chip.setCheckable(true);
+        chip.setChecked(checked);
+
+        if (insertBeforeChip != null) {
+            int index = Math.max(0, chipGroup.indexOfChild(insertBeforeChip));
+            chipGroup.addView(chip, index);
+        } else {
+            chipGroup.addView(chip);
+        }
+    }
+
+    private void showAddCategoryDialog(ChipGroup itemChipGroup,
+                                       Chip chipAddNew,
+                                       ChipGroup menuFilterChipGroup) {
+        EditText etCategoryName = new EditText(this);
+        etCategoryName.setHint("e.g. Coffee, Pastries, Non-coffee");
+        etCategoryName.setSingleLine(true);
+
+        int padHorizontal = (int) (20 * getResources().getDisplayMetrics().density);
+        int padVertical = (int) (12 * getResources().getDisplayMetrics().density);
+        FrameLayout container = new FrameLayout(this);
+        container.setPadding(padHorizontal, padVertical, padHorizontal, 0);
+        container.addView(etCategoryName);
+
+        new AlertDialog.Builder(this)
+                .setTitle("New category")
+                .setView(container)
+                .setPositiveButton("Add", (dialog, which) -> {
+                    String categoryName = etCategoryName.getText().toString().trim();
+                    if (categoryName.isEmpty()) return;
+
+                    boolean exists = false;
+                    for (String existing : adminCategories) {
+                        if (existing.equalsIgnoreCase(categoryName)) {
+                            categoryName = existing;
+                            exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!exists) {
+                        adminCategories.add(categoryName);
+                        if (menuFilterChipGroup != null) {
+                            appendCategoryChip(menuFilterChipGroup, categoryName, null, false);
+                        }
+                    }
+
+                    if (itemChipGroup != null) {
+                        for (int i = 0; i < itemChipGroup.getChildCount(); i++) {
+                            View child = itemChipGroup.getChildAt(i);
+                            if (child instanceof Chip && child != chipAddNew) {
+                                Chip existingChip = (Chip) child;
+                                if (existingChip.getText() != null
+                                        && existingChip.getText().toString().equalsIgnoreCase(categoryName)) {
+                                    existingChip.setChecked(true);
+                                    return;
+                                }
+                            }
+                        }
+                        appendCategoryChip(itemChipGroup, categoryName, chipAddNew, true);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showNewCustomizationDialog() {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_customization_edit, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        View btnClose = dialogView.findViewById(R.id.btn_close_customization_dialog);
+        EditText etName = dialogView.findViewById(R.id.et_customization_name);
+        LinearLayout optionsContainer = dialogView.findViewById(R.id.layout_customization_options_container);
+        View btnAddOption = dialogView.findViewById(R.id.btn_add_customization_option);
+        View btnSave = dialogView.findViewById(R.id.btn_save_customization);
+
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        Runnable addOptionRow = () -> {
+            View rowView = LayoutInflater.from(this)
+                    .inflate(R.layout.item_admin_customization_option_row, optionsContainer, false);
+            ImageButton btnRemove = rowView.findViewById(R.id.btn_remove_option);
+            if (btnRemove != null && optionsContainer != null) {
+                btnRemove.setOnClickListener(v -> optionsContainer.removeView(rowView));
+            }
+            if (optionsContainer != null) {
+                optionsContainer.addView(rowView);
+            }
+        };
+
+        addOptionRow.run();
+
+        if (btnAddOption != null) {
+            btnAddOption.setOnClickListener(v -> addOptionRow.run());
+        }
+
+        if (btnSave != null) {
+            btnSave.setOnClickListener(v -> {
+                String customizationName = etName != null ? etName.getText().toString().trim() : "";
+                if (customizationName.isEmpty()) {
+                    if (etName != null) etName.setError("Name is required");
+                    return;
+                }
+                // Collect option rows and save to DB/adapter later
+                dialog.dismiss();
+            });
+        }
+
+        dialog.show();
+    }
+
+    private void showNewMenuItemDialog(ChipGroup menuFilterChipGroup) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_menu_item_add, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        View btnBack = dialogView.findViewById(R.id.btn_back_new_item);
+        EditText etName = dialogView.findViewById(R.id.et_new_item_name);
+        EditText etPrice = dialogView.findViewById(R.id.et_new_item_price);
+        ChipGroup chipGroupCategories = dialogView.findViewById(R.id.chip_group_item_categories);
+        Chip chipNewCategory = dialogView.findViewById(R.id.chip_add_new_category);
+        Button btnSave = dialogView.findViewById(R.id.btn_save_new_item);
+
+        populateItemDialogCategoryChips(chipGroupCategories, chipNewCategory);
+
+        if (btnBack != null) {
+            btnBack.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        if (chipNewCategory != null && chipGroupCategories != null) {
+            chipNewCategory.setOnClickListener(v ->
+                    showAddCategoryDialog(chipGroupCategories, chipNewCategory, menuFilterChipGroup));
+        }
+
+        if (btnSave != null) {
+            btnSave.setOnClickListener(v -> {
+                String itemName = etName != null ? etName.getText().toString().trim() : "";
+                String priceText = etPrice != null ? etPrice.getText().toString().trim() : "";
+
+                if (itemName.isEmpty()) {
+                    if (etName != null) etName.setError("Item name is required");
+                    return;
+                }
+                if (priceText.isEmpty()) {
+                    if (etPrice != null) etPrice.setError("Price is required");
+                    return;
+                }
+
+                try {
+                    double price = Double.parseDouble(priceText);
+                    // Persist item (name, price, selected category chip) to DB/adapter later
+                    dialog.dismiss();
+                } catch (NumberFormatException e) {
+                    if (etPrice != null) etPrice.setError("Enter a valid price");
+                }
+            });
+        }
+
+        dialog.show();
+    }
+
+    private void showEditMenuItemDialog(String currentName,
+                                        double currentPrice,
+                                        ChipGroup menuFilterChipGroup) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_menu_item_edit, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        View btnBack = dialogView.findViewById(R.id.btn_back_edit_item);
+        View cardPhoto = dialogView.findViewById(R.id.card_edit_item_photo);
+        ImageView ivPhoto = dialogView.findViewById(R.id.iv_edit_item_photo);
+        View btnRemovePhoto = dialogView.findViewById(R.id.btn_remove_edit_item_photo);
+        EditText etName = dialogView.findViewById(R.id.et_edit_item_name);
+        EditText etPrice = dialogView.findViewById(R.id.et_edit_item_price);
+        ChipGroup chipGroupCategories = dialogView.findViewById(R.id.chip_group_edit_item_categories);
+        Chip chipNewCategory = dialogView.findViewById(R.id.chip_edit_add_new_category);
+        View btnDelete = dialogView.findViewById(R.id.btn_delete_edit_item);
+        View btnSave = dialogView.findViewById(R.id.btn_save_edit_item);
+
+        populateItemDialogCategoryChips(chipGroupCategories, chipNewCategory);
+
+        if (etName != null) etName.setText(currentName);
+        if (etPrice != null) etPrice.setText(String.format(Locale.US, "%.2f", currentPrice));
+
+        if (btnBack != null) {
+            btnBack.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        if (cardPhoto != null) {
+            cardPhoto.setOnClickListener(v -> {
+                // Launch photo picker to replace item photo
+            });
+        }
+
+        if (btnRemovePhoto != null && ivPhoto != null) {
+            btnRemovePhoto.setOnClickListener(v -> {
+                ivPhoto.setImageResource(android.R.drawable.ic_menu_gallery);
+                btnRemovePhoto.setVisibility(View.GONE);
+            });
+        }
+
+        if (chipNewCategory != null && chipGroupCategories != null) {
+            chipNewCategory.setOnClickListener(v ->
+                    showAddCategoryDialog(chipGroupCategories, chipNewCategory, menuFilterChipGroup));
+        }
+
+        if (btnDelete != null) {
+            btnDelete.setOnClickListener(v -> {
+                // Delete item from DB/adapter later
+                dialog.dismiss();
+            });
+        }
+
+        if (btnSave != null) {
+            btnSave.setOnClickListener(v -> {
+                String updatedName = etName != null ? etName.getText().toString().trim() : "";
+                String priceText = etPrice != null ? etPrice.getText().toString().trim() : "";
+
+                if (updatedName.isEmpty()) {
+                    if (etName != null) etName.setError("Item name is required");
+                    return;
+                }
+                if (priceText.isEmpty()) {
+                    if (etPrice != null) etPrice.setError("Price is required");
+                    return;
+                }
+
+                try {
+                    double updatedPrice = Double.parseDouble(priceText);
+                    // Save updated item fields to DB/adapter later
+                    dialog.dismiss();
+                } catch (NumberFormatException e) {
+                    if (etPrice != null) etPrice.setError("Enter a valid price");
+                }
+            });
+        }
+
+        dialog.show();
+    }
+
+    // ==================== ORDER HISTORY WORKSPACE ====================
+
     private void openOrderHistoryWorkspace() {
+        isAdminMenuActive = false;
         updateDrawerActiveState(true);
+        updateAdminDrawerActiveState(false);
 
         if (checkoutSidebar != null) {
             checkoutSidebar.setVisibility(View.GONE);
@@ -297,7 +842,7 @@ public class MainActivity extends AppCompatActivity {
         layoutCatalogContainer.removeAllViews();
 
         View historyView = LayoutInflater.from(this)
-                .inflate(R.layout.fragment_history, layoutCatalogContainer, false);
+                .inflate(R.layout.view_order_history, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(historyView);
 
         if (totalHistoryPages < 1) {
@@ -316,9 +861,8 @@ public class MainActivity extends AppCompatActivity {
         Runnable refreshHistoryPaginationUi = () -> refreshHistoryDataAndPagination(
                 historyView,
                 tvPageIndicator,
-                0, // Replace 0 with your filtered orders list size once wired
+                0,
                 () -> {
-                    // Load page slice for currentHistoryPage into your RecyclerView adapter here
                 }
         );
 
@@ -572,7 +1116,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCatalogWorkspace() {
+        isAdminMenuActive = false;
         updateDrawerActiveState(false);
+        updateAdminDrawerActiveState(false);
 
         if (checkoutSidebar != null) {
             checkoutSidebar.setVisibility(View.VISIBLE);
@@ -582,7 +1128,7 @@ public class MainActivity extends AppCompatActivity {
         layoutCatalogContainer.removeAllViews();
 
         View catalogView = LayoutInflater.from(this)
-                .inflate(R.layout.layout_product_catalog, layoutCatalogContainer, false);
+                .inflate(R.layout.view_pos_catalog, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(catalogView);
 
         bindCatalogViews(catalogView);
@@ -592,11 +1138,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void switchCashier() {
-        closeLeftMenuDrawer();
+        closeAllDrawers();
         Intent intent = new Intent(MainActivity.this, LoginActivity.class);
         startActivity(intent);
         finish();
     }
+
+    // ==================== SIDEBAR & SHIFT CONTROLS ====================
 
     private void bindSidebarInteractiveControls() {
         tvCustomerName = findViewById(R.id.tv_customer_name);
@@ -732,7 +1280,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showDiscountDialog() {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_discount, null);
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_pos_discount, null);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(dialogView)
                 .create();
@@ -858,7 +1406,7 @@ public class MainActivity extends AppCompatActivity {
     private void showPaymentDialog() {
         double orderTotal = getDiscountedTotal();
 
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_payment, null);
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_pos_payment, null);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(dialogView)
                 .create();
@@ -1086,7 +1634,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        View popupView = LayoutInflater.from(this).inflate(R.layout.popup_shift_details, null);
+        View popupView = LayoutInflater.from(this).inflate(R.layout.popup_pos_shift_details, null);
         bindShiftPopup(popupView, currentShift);
 
         int widthPx = (int) TypedValue.applyDimension(

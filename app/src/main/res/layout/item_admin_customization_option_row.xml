@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <EditText
+        android:id="@+id/et_option_name"
+        android:layout_width="0dp"
+        android:layout_height="42dp"
+        android:layout_weight="1.5"
+        android:background="@drawable/rounded_white_background"
+        android:hint="Option name"
+        android:inputType="textCapSentences"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:textColor="#111827"
+        android:textColorHint="#9CA3AF"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_option_extra_price"
+        android:layout_width="0dp"
+        android:layout_height="42dp"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:background="@drawable/rounded_white_background"
+        android:hint="+₱0.00"
+        android:inputType="numberDecimal"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:textColor="#111827"
+        android:textColorHint="#9CA3AF"
+        android:textSize="14sp" />
+
+    <ImageButton
+        android:id="@+id/btn_remove_option"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Remove option"
+        android:src="@android:drawable/ic_menu_close_clear_cancel"
+        app:tint="#6B7280" />
+
+</LinearLayout>
