@@ -152,7 +152,11 @@ public class LoginActivity extends AppCompatActivity {
         if (Objects.equals(selectedUser.getPin(), enteredPin)) {
             Toast.makeText(this, "Welcome, " + selectedUser.getName() + "!", Toast.LENGTH_SHORT).show();
 
-            Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+            String role = selectedUser.getRole() != null ? selectedUser.getRole().trim() : "";
+            boolean isAdmin = "Admin".equalsIgnoreCase(role) || "Owner".equalsIgnoreCase(role);
+            Class<?> targetActivity = isAdmin ? AdminActivity.class : MainActivity.class;
+
+            Intent intent = new Intent(LoginActivity.this, targetActivity);
             intent.putExtra(EXTRA_CASHIER_ID, selectedUser.getId());
             intent.putExtra(EXTRA_CASHIER_NAME, selectedUser.getName());
             intent.putExtra(EXTRA_CASHIER_ROLE, selectedUser.getRole());

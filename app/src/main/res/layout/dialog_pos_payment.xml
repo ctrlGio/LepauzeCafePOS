@@ -129,20 +129,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Demo Banner -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="#FEF3C7"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp"
-            android:text="DEMO TRANSACTION — NO REAL PAYMENT WILL BE PROCESSED"
-            android:textColor="#92400E"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
         <!-- Payment Method Chips (Cash selected by default) -->
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chip_group_payment_method"
