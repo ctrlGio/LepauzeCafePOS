@@ -157,6 +157,15 @@ public class BaristaShiftFlowController {
         if (shift == null) shift = activeShift;
         activity.setContentView(R.layout.view_pos_shift_details_screen);
 
+        View btnBack = activity.findViewById(R.id.btn_back_shift_details);
+        if (btnBack != null) {
+            btnBack.setOnClickListener(v -> {
+                Intent intent = new Intent(activity, MainActivity.class);
+                activity.startActivity(intent);
+                activity.finish();
+            });
+        }
+
         TextView tvName = activity.findViewById(R.id.tv_popup_cashier_name);
         if (tvName != null) tvName.setText(shift.cashierName != null ? shift.cashierName : cashierName);
 
@@ -165,13 +174,13 @@ public class BaristaShiftFlowController {
 
         TextView tvStatus = activity.findViewById(R.id.tv_popup_status);
         if (tvStatus != null) {
-            tvStatus.setText("Closed");
-            tvStatus.setTextColor(Color.parseColor("#C85A2B"));
+            tvStatus.setText(shift.isActive ? "Active" : "Closed");
+            tvStatus.setTextColor(Color.parseColor(shift.isActive ? "#0F7648" : "#C85A2B"));
         }
 
         View dotStatus = activity.findViewById(R.id.view_popup_status_dot);
         if (dotStatus != null) {
-            dotStatus.setBackgroundResource(android.R.color.darker_gray);
+            dotStatus.setBackgroundResource(shift.isActive ? R.drawable.ic_shift_active_dot : android.R.color.darker_gray);
         }
 
         TextView tvStarted = activity.findViewById(R.id.tv_popup_started);
