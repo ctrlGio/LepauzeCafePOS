@@ -1,12 +1,14 @@
 package com.example.lepauzecafepos;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -17,6 +19,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 
 import com.example.lepauzecafepos.model.CartItem;
+import com.example.lepauzecafepos.model.Order;
 import com.example.lepauzecafepos.model.ShiftSession;
 import com.google.android.material.button.MaterialButton;
 
@@ -167,24 +170,46 @@ public class CheckoutController {
     private void showEditCustomerDialog() {
         if (tvCustomerName == null) return;
 
-        EditText input = new EditText(activity);
-        input.setSingleLine(true);
-        input.setText(tvCustomerName.getText().toString());
-        input.setSelection(input.getText().length());
+        View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_pos_edit_customer, null);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setView(dialogView)
+                .create();
 
-        new AlertDialog.Builder(activity)
-                .setTitle("Edit Customer Name")
-                .setMessage("Enter customer name")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String newName = input.getText().toString().trim();
-                    if (!newName.isEmpty()) {
-                        tvCustomerName.setText(newName);
-                        Toast.makeText(activity, "Customer updated to " + newName, Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        EditText etName = dialogView.findViewById(R.id.et_dialog_customer_name);
+        if (etName != null) {
+            etName.setText(tvCustomerName.getText().toString());
+            etName.setSelection(etName.getText().length());
+            etName.requestFocus();
+            etName.post(() -> {
+                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(etName, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+
+        View btnCancel = dialogView.findViewById(R.id.btn_dialog_customer_cancel);
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        View btnSave = dialogView.findViewById(R.id.btn_dialog_customer_save);
+        if (btnSave != null) {
+            btnSave.setOnClickListener(v -> {
+                String newName = etName != null ? etName.getText().toString().trim() : "";
+                if (!newName.isEmpty()) {
+                    tvCustomerName.setText(newName);
+                    Toast.makeText(activity, "Customer updated to " + newName, Toast.LENGTH_SHORT).show();
+                }
+                dialog.dismiss();
+            });
+        }
+
+        dialog.show();
     }
 
     private void showDiscountDialog() {
@@ -257,7 +282,7 @@ public class CheckoutController {
 
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    if (s.toString().trim().length() > 0) {
+                    if (!s.toString().trim().isEmpty()) {
                         selectedPreset[0] = -1;
                         styleDiscountPresetButtons(btnNone, btn10, btn20, selectedPreset[0]);
                     }
@@ -482,6 +507,11 @@ public class CheckoutController {
                     shiftController.refreshShiftPill();
                 }
 
+                String orderId = "#" + OrderSequenceManager.getNextOrderId(activity);
+                String customerName = tvCustomerName != null ? tvCustomerName.getText().toString().trim() : "Walk-in";
+                Order newOrder = Order.fromCart(orderId, customerName, dialogOrderType[0], "Cash", cartItems);
+                PosStorageManager.getInstance().addOrder(newOrder);
+
                 cartItems.clear();
                 currentSubtotal = 0.0;
                 discountRate = 0.0;
@@ -492,7 +522,7 @@ public class CheckoutController {
                 refreshOrderTotals();
 
                 dialog.dismiss();
-                Toast.makeText(activity, "Payment confirmed · Change: " + formatPeso(change), Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, "Payment confirmed · Order " + orderId + " · Change: " + formatPeso(change), Toast.LENGTH_LONG).show();
             });
         }
 
