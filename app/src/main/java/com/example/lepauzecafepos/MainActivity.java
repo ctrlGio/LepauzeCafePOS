@@ -125,9 +125,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             showCatalogWorkspace();
             // Prompt start shift first for Barista if no shift started
-            FrameLayout rootContainer = findViewById(R.id.main);
-            if (rootContainer != null) {
-                baristaShiftController.checkAndPromptStartShift(rootContainer, this::showCatalogWorkspace);
+            if (drawerLayout != null) {
+                baristaShiftController.checkAndPromptStartShift(drawerLayout, this::showCatalogWorkspace);
             }
         }
     }

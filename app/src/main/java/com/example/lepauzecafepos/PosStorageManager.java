@@ -20,8 +20,10 @@ public class PosStorageManager {
 
     private PosStorageManager() {
         // Initialize default sample users if empty
-        users.add(new CashierUser("1", "Gio", "Admin", "123456"));
-        users.add(new CashierUser("2", "Harvey", "Barista", "654321"));
+        if (users.isEmpty()) {
+            users.add(new CashierUser("1", "Gio", "Admin", "123456"));
+            users.add(new CashierUser("2", "Harvey", "Barista", "654321"));
+        }
 
         // Initialize sample active shift
         long now = System.currentTimeMillis();
@@ -84,6 +86,16 @@ public class PosStorageManager {
 
     public List<CashierUser> getUsers() {
         return users;
+    }
+
+    public void updateUserPinByName(String name, String newPin) {
+        if (name == null || newPin == null) return;
+        for (CashierUser u : users) {
+            if (u != null && name.equalsIgnoreCase(u.getName())) {
+                u.setPin(newPin);
+                break;
+            }
+        }
     }
 
     public ShiftSession getActiveShift() {

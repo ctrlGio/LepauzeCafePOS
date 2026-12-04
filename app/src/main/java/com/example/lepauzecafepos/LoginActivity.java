@@ -51,7 +51,7 @@ public class LoginActivity extends AppCompatActivity {
                 findViewById(R.id.tv_pin_box_6)
         };
 
-        loadSampleUsers();
+        loadUsersFromStorage();
         updatePinDisplay();
 
         Button btnClear = findViewById(R.id.btn_clear);
@@ -109,14 +109,19 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 
-    private void loadSampleUsers() {
-        userList = new ArrayList<>();
-        userList.add(new CashierUser("1", "Gio", "Admin", "123456"));
-        userList.add(new CashierUser("2", "Harvey", "Barista", "654321"));
+    private void loadUsersFromStorage() {
+        userList = PosStorageManager.getInstance().getUsers();
+        if (userList == null || userList.isEmpty()) {
+            userList = new ArrayList<>();
+            userList.add(new CashierUser("1", "Gio", "Admin", "123456"));
+            userList.add(new CashierUser("2", "Harvey", "Barista", "654321"));
+        }
 
         List<String> userDisplayNames = new ArrayList<>();
         for (CashierUser user : userList) {
-            userDisplayNames.add(user.getName() + " (" + user.getRole() + ")");
+            if (user != null) {
+                userDisplayNames.add(user.getName() + " (" + user.getRole() + ")");
+            }
         }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(

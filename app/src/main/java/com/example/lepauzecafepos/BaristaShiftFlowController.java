@@ -5,8 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,10 +42,12 @@ public class BaristaShiftFlowController {
         return shiftStarted && activeShift != null && activeShift.isActive;
     }
 
-    public void checkAndPromptStartShift(FrameLayout rootContainer, Runnable onShiftStarted) {
+    public void checkAndPromptStartShift(ViewGroup rootContainer, Runnable onShiftStarted) {
         if (shiftStarted && activeShift != null && activeShift.isActive) {
             return;
         }
+
+        if (rootContainer == null) return;
 
         View startShiftOverlay = LayoutInflater.from(activity).inflate(R.layout.dialog_pos_start_shift, rootContainer, false);
         EditText etOpeningCash = startShiftOverlay.findViewById(R.id.et_opening_cash);
@@ -66,7 +68,10 @@ public class BaristaShiftFlowController {
 
                 activeShift = new ShiftSession(cashierName, cashierRole, true, System.currentTimeMillis(), opening);
                 shiftStarted = true;
-                rootContainer.removeView(startShiftOverlay);
+                try {
+                    rootContainer.removeView(startShiftOverlay);
+                } catch (Exception ignored) {
+                }
                 Toast.makeText(activity, "Shift started successfully!", Toast.LENGTH_SHORT).show();
                 if (onShiftStarted != null) {
                     onShiftStarted.run();
