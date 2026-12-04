@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -167,6 +168,17 @@ public class UserAccountActivity extends AppCompatActivity {
 
                     @Override
                     public void afterTextChanged(Editable s) { }
+                });
+
+                boxes[i].setOnKeyListener((v, keyCode, event) -> {
+                    if (keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN) {
+                        if (boxes[index].getText().length() == 0 && index > 0 && boxes[index - 1] != null) {
+                            boxes[index - 1].requestFocus();
+                            boxes[index - 1].setText("");
+                            return true;
+                        }
+                    }
+                    return false;
                 });
             }
         }

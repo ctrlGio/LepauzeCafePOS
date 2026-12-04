@@ -506,7 +506,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:text="PINs must be 6 digits and match"
-                            android:textColor="#DC2626"
+                            android:textColor="#C85A2B"
                             android:textSize="12sp"
                             android:visibility="gone" />
                     </LinearLayout>

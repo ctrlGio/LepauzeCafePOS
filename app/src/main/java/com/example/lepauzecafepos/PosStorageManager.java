@@ -2,8 +2,10 @@ package com.example.lepauzecafepos;
 
 import com.example.lepauzecafepos.model.CashMovement;
 import com.example.lepauzecafepos.model.CashierUser;
+import com.example.lepauzecafepos.model.CustomizationGroup;
 import com.example.lepauzecafepos.model.Order;
 import com.example.lepauzecafepos.model.PosExpenseRecord;
+import com.example.lepauzecafepos.model.Product;
 import com.example.lepauzecafepos.model.ShiftSession;
 
 import java.util.ArrayList;
@@ -16,6 +18,9 @@ public class PosStorageManager {
     private final List<PosExpenseRecord> expenses = new ArrayList<>();
     private final List<CashMovement> cashMovements = new ArrayList<>();
     private final List<CashierUser> users = new ArrayList<>();
+    private final List<Product> products = new ArrayList<>();
+    private final List<String> categories = new ArrayList<>();
+    private final List<CustomizationGroup> customizations = new ArrayList<>();
     private ShiftSession activeShift;
 
     private PosStorageManager() {
@@ -24,6 +29,11 @@ public class PosStorageManager {
             users.add(new CashierUser("1", "Gio", "Admin", "123456"));
             users.add(new CashierUser("2", "Harvey", "Barista", "654321"));
         }
+
+        // Default categories
+        categories.add("Coffee");
+        categories.add("Pastries");
+        categories.add("Non-coffee");
 
         // Initialize sample active shift
         long now = System.currentTimeMillis();
@@ -95,6 +105,40 @@ public class PosStorageManager {
                 u.setPin(newPin);
                 break;
             }
+        }
+    }
+
+    public List<Product> getProducts() {
+        return products;
+    }
+
+    public void addProduct(Product p) {
+        if (p != null) {
+            products.add(p);
+        }
+    }
+
+    public List<String> getCategories() {
+        return categories;
+    }
+
+    public void addCategory(String category) {
+        if (category != null && !category.trim().isEmpty()) {
+            String trimmed = category.trim();
+            for (String c : categories) {
+                if (c.equalsIgnoreCase(trimmed)) return;
+            }
+            categories.add(trimmed);
+        }
+    }
+
+    public List<CustomizationGroup> getCustomizations() {
+        return customizations;
+    }
+
+    public void addCustomization(CustomizationGroup cg) {
+        if (cg != null) {
+            customizations.add(cg);
         }
     }
 

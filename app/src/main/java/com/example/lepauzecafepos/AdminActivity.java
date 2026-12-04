@@ -170,6 +170,13 @@ public class AdminActivity extends AppCompatActivity {
         }
     }
 
+    public void showReportsWorkspace(int initialTab) {
+        if (reportsController != null) {
+            reportsController.setActiveTab(initialTab);
+        }
+        showReportsWorkspace();
+    }
+
     public void showMenuWorkspace() {
         updateAdminNavHighlight(navMenu);
         containerAdminWorkspace.removeAllViews();
@@ -177,6 +184,16 @@ public class AdminActivity extends AppCompatActivity {
         containerAdminWorkspace.addView(view);
         if (menuController != null) {
             menuController.bindAndRefresh(view);
+        }
+    }
+
+    public void showCustomizationsWorkspace() {
+        updateAdminNavHighlight(navMenu);
+        containerAdminWorkspace.removeAllViews();
+        View view = LayoutInflater.from(this).inflate(R.layout.view_admin_customizations, containerAdminWorkspace, false);
+        containerAdminWorkspace.addView(view);
+        if (menuController != null) {
+            menuController.bindAndRefreshCustomizations(view);
         }
     }
 
@@ -188,6 +205,13 @@ public class AdminActivity extends AppCompatActivity {
         if (employeesController != null) {
             employeesController.bindAndRefresh(view);
         }
+    }
+
+    public void showEmployeesWorkspace(int initialTab) {
+        if (employeesController != null) {
+            employeesController.setActiveTab(initialTab);
+        }
+        showEmployeesWorkspace();
     }
 
     public void showSettingsWorkspace() {

@@ -1,10 +1,8 @@
 package com.example.lepauzecafepos;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.example.lepauzecafepos.model.Order;
 import com.example.lepauzecafepos.model.PosExpenseRecord;
@@ -115,57 +113,43 @@ public class AdminDashboardController {
 
         // Quick action buttons
         View addItemsBtn = rootView.findViewById(R.id.btn_quick_add_items);
-        if (addItemsBtn != null) {
-            addItemsBtn.setOnClickListener(v -> {
-                if (activity instanceof AdminActivity) {
-                    ((AdminActivity) activity).showMenuWorkspace();
-                }
-            });
+        if (addItemsBtn != null && activity instanceof AdminActivity) {
+            addItemsBtn.setOnClickListener(v -> ((AdminActivity) activity).showMenuWorkspace());
         }
 
         View viewReportsBtn = rootView.findViewById(R.id.btn_quick_view_reports);
-        if (viewReportsBtn != null) {
-            viewReportsBtn.setOnClickListener(v -> {
-                if (activity instanceof AdminActivity) {
-                    ((AdminActivity) activity).showReportsWorkspace();
-                }
-            });
+        if (viewReportsBtn != null && activity instanceof AdminActivity) {
+            viewReportsBtn.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(0));
         }
 
         View seeFullReport = rootView.findViewById(R.id.btn_dashboard_see_full_report);
         if (seeFullReport != null && activity instanceof AdminActivity) {
-            seeFullReport.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace());
+            seeFullReport.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(0));
         }
 
         View viewSalesRepo = rootView.findViewById(R.id.btn_dashboard_view_sales_report);
         if (viewSalesRepo != null && activity instanceof AdminActivity) {
-            viewSalesRepo.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace());
+            viewSalesRepo.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(1)); // Sales tab
         }
 
         View viewShifts = rootView.findViewById(R.id.btn_dashboard_view_shifts);
-        if (viewShifts != null) {
-            viewShifts.setOnClickListener(v -> {
-                // TODO: Show active shifts modal or navigate to shifts view
-                Toast.makeText(activity, "Active shifts details", Toast.LENGTH_SHORT).show();
-            });
+        if (viewShifts != null && activity instanceof AdminActivity) {
+            viewShifts.setOnClickListener(v -> ((AdminActivity) activity).showEmployeesWorkspace(2)); // Shifts tab
         }
 
         View productReport = rootView.findViewById(R.id.btn_dashboard_product_report);
         if (productReport != null && activity instanceof AdminActivity) {
-            productReport.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace());
+            productReport.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(2)); // Products tab
         }
 
         View viewAllTx = rootView.findViewById(R.id.btn_dashboard_view_all_transactions);
         if (viewAllTx != null && activity instanceof AdminActivity) {
-            viewAllTx.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace());
+            viewAllTx.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(4)); // Employees tab inside Sales Reports
         }
 
-        View shareSummary = rootView.findViewById(R.id.btn_dashboard_share_summary);
-        if (shareSummary != null) {
-            shareSummary.setOnClickListener(v -> {
-                // TODO: Generate summary report share intent
-                Toast.makeText(activity, "Summary report shared", Toast.LENGTH_SHORT).show();
-            });
+        View salesExpDetails = rootView.findViewById(R.id.btn_dashboard_sales_expenses_details);
+        if (salesExpDetails != null && activity instanceof AdminActivity) {
+            salesExpDetails.setOnClickListener(v -> ((AdminActivity) activity).showReportsWorkspace(0));
         }
     }
 

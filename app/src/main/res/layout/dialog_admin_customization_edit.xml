@@ -147,7 +147,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:paddingVertical="4dp"
                 android:text="Delete this customization"
-                android:textColor="#DC2626"
+                android:textColor="#C85A2B"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
