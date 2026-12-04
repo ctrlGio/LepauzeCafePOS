@@ -4,17 +4,17 @@
     android:id="@+id/layout_admin_header_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#F8F9FA"
-    android:paddingStart="20dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="16dp">
+    android:background="#F6F7F6"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
 
     <FrameLayout
         android:id="@+id/btn_admin_menu_container"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="0dp"
         android:background="@drawable/bg_outlined_box"
         android:clickable="true"
         android:focusable="true"
@@ -30,7 +30,8 @@
             android:layout_height="18dp"
             android:layout_gravity="center"
             android:contentDescription="Menu icon"
-            android:src="@drawable/ic_menu_barista" />
+            android:src="@drawable/ic_menu_barista"
+            app:tint="#111827" />
     </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

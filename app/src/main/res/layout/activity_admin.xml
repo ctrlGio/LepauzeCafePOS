@@ -30,6 +30,7 @@
             android:id="@+id/container_admin_workspace"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:background="#F6F7F6"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -37,7 +38,9 @@
 
             <include
                 android:id="@+id/include_admin_dashboard"
-                layout="@layout/view_admin_dashboard" />
+                layout="@layout/view_admin_dashboard"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
         </FrameLayout>
 
