@@ -100,7 +100,7 @@ public class AdminActivity extends AppCompatActivity {
         }
         if (navSettings != null) {
             navSettings.setOnClickListener(v -> {
-                // TODO: Open Settings screen or show settings dialog
+                showSettingsWorkspace();
                 closeDrawer();
             });
         }
@@ -188,6 +188,12 @@ public class AdminActivity extends AppCompatActivity {
         if (employeesController != null) {
             employeesController.bindAndRefresh(view);
         }
+    }
+
+    public void showSettingsWorkspace() {
+        updateAdminNavHighlight(navSettings);
+        containerAdminWorkspace.removeAllViews();
+        LayoutInflater.from(this).inflate(R.layout.view_admin_settings, containerAdminWorkspace, true);
     }
 
     @Override
