@@ -21,6 +21,7 @@ public class PosStorageManager {
     private final List<Product> products = new ArrayList<>();
     private final List<String> categories = new ArrayList<>();
     private final List<CustomizationGroup> customizations = new ArrayList<>();
+    private final List<ShiftSession> shiftLogs = new ArrayList<>();
     private ShiftSession activeShift;
 
     private PosStorageManager() {
@@ -152,5 +153,20 @@ public class PosStorageManager {
 
     public boolean hasActiveShift() {
         return activeShift != null && activeShift.isActive;
+    }
+
+    public List<ShiftSession> getShiftLogs() {
+        return shiftLogs;
+    }
+
+    public void logClosedShift(ShiftSession shift) {
+        if (shift != null) {
+            shift.isActive = false;
+            shift.endedAtMillis = System.currentTimeMillis();
+            shiftLogs.add(0, shift);
+            if (activeShift == shift) {
+                activeShift = null;
+            }
+        }
     }
 }

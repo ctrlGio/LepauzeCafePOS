@@ -16,6 +16,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 
+import com.example.lepauzecafepos.model.CashMovement;
+import com.example.lepauzecafepos.model.PosExpenseRecord;
 import com.example.lepauzecafepos.model.ShiftSession;
 
 import java.text.NumberFormat;
@@ -45,7 +47,14 @@ public class ShiftSessionController {
         this.activity = activity;
         this.cashierName = cashierName;
         this.cashierRole = cashierRole;
-        this.currentShift = createDemoShiftForUser(cashierName, cashierRole);
+
+        ShiftSession activeFromStorage = PosStorageManager.getInstance().getActiveShift();
+        if (activeFromStorage != null && activeFromStorage.isActive) {
+            this.currentShift = activeFromStorage;
+        } else {
+            this.currentShift = createDemoShiftForUser(cashierName, cashierRole);
+            PosStorageManager.getInstance().setActiveShift(currentShift);
+        }
     }
 
     public void bindToolbarViews(View parentView, TextView tvDrawerShift) {
@@ -68,6 +77,7 @@ public class ShiftSessionController {
 
     public void setCurrentShift(ShiftSession shift) {
         this.currentShift = shift;
+        PosStorageManager.getInstance().setActiveShift(shift);
         refreshShiftPill();
     }
 
@@ -92,7 +102,7 @@ public class ShiftSessionController {
 
         if (currentShift != null && currentShift.isActive) {
             tvShiftStatus.setText("Shift active");
-            tvShiftStatus.setTextColor(Color.parseColor("#15803D"));
+            tvShiftStatus.setTextColor(Color.parseColor("#0F7648"));
             if (ivShiftIndicator != null) {
                 ivShiftIndicator.setImageResource(R.drawable.ic_shift_active_dot);
             }
@@ -151,32 +161,61 @@ public class ShiftSessionController {
         });
 
         popupView.findViewById(R.id.btn_popup_cash_in).setOnClickListener(v -> {
-            shiftPopupWindow.dismiss();
             showDrawerAmountDialog("Cash in", amount -> {
                 currentShift.cashIn += amount;
+                PosStorageManager.getInstance().addCashMovement(new CashMovement(
+                        String.valueOf(System.currentTimeMillis()),
+                        "Cash in",
+                        amount,
+                        "Manual Cash in",
+                        System.currentTimeMillis(),
+                        cashierName
+                ));
+                bindShiftPopup(popupView, currentShift);
+                refreshShiftPill();
                 Toast.makeText(activity, "Added " + formatPeso(amount) + " Cash In", Toast.LENGTH_SHORT).show();
             });
         });
 
         popupView.findViewById(R.id.btn_popup_cash_out).setOnClickListener(v -> {
-            shiftPopupWindow.dismiss();
             showDrawerAmountDialog("Cash out", amount -> {
                 currentShift.cashOut += amount;
+                PosStorageManager.getInstance().addCashMovement(new CashMovement(
+                        String.valueOf(System.currentTimeMillis()),
+                        "Cash out",
+                        amount,
+                        "Manual Cash out",
+                        System.currentTimeMillis(),
+                        cashierName
+                ));
+                bindShiftPopup(popupView, currentShift);
+                refreshShiftPill();
                 Toast.makeText(activity, "Recorded " + formatPeso(amount) + " Cash Out", Toast.LENGTH_SHORT).show();
             });
         });
 
         popupView.findViewById(R.id.btn_popup_add_expense).setOnClickListener(v -> {
-            shiftPopupWindow.dismiss();
             showDrawerAmountDialog("Add expense", amount -> {
                 currentShift.expenses += amount;
+                PosStorageManager.getInstance().addExpense(new PosExpenseRecord(
+                        String.valueOf(System.currentTimeMillis()),
+                        "Operational Expense",
+                        "General",
+                        amount,
+                        System.currentTimeMillis(),
+                        cashierName,
+                        "Manual Expense"
+                ));
+                bindShiftPopup(popupView, currentShift);
+                refreshShiftPill();
                 Toast.makeText(activity, "Added " + formatPeso(amount) + " Expense", Toast.LENGTH_SHORT).show();
             });
         });
 
         popupView.findViewById(R.id.btn_popup_view_shift).setOnClickListener(v -> {
             shiftPopupWindow.dismiss();
-            Toast.makeText(activity, "Full shift details view coming next", Toast.LENGTH_SHORT).show();
+            BaristaShiftFlowController flowController = new BaristaShiftFlowController(activity, cashierName, cashierRole);
+            flowController.showFullScreenShiftDetailsScreen(currentShift);
         });
 
         popupView.findViewById(R.id.btn_popup_end_shift).setOnClickListener(v -> {
@@ -190,33 +229,57 @@ public class ShiftSessionController {
     }
 
     private void bindShiftPopup(View popupView, ShiftSession shift) {
-        ((TextView) popupView.findViewById(R.id.tv_popup_cashier_name)).setText(shift.cashierName);
-        ((TextView) popupView.findViewById(R.id.tv_popup_cashier_role)).setText(shift.cashierRole);
+        TextView tvName = popupView.findViewById(R.id.tv_popup_cashier_name);
+        if (tvName != null) tvName.setText(shift.cashierName != null ? shift.cashierName : cashierName);
+
+        TextView tvRole = popupView.findViewById(R.id.tv_popup_cashier_role);
+        if (tvRole != null) tvRole.setText(shift.cashierRole != null ? shift.cashierRole : cashierRole);
 
         TextView tvStatus = popupView.findViewById(R.id.tv_popup_status);
-        tvStatus.setText(shift.isActive ? "Active" : "Closed");
-        tvStatus.setTextColor(Color.parseColor(shift.isActive ? "#15803D" : "#6B7280"));
+        if (tvStatus != null) {
+            tvStatus.setText(shift.isActive ? "Active" : "Closed");
+            tvStatus.setTextColor(Color.parseColor(shift.isActive ? "#0F7648" : "#C85A2B"));
+        }
 
-        ((TextView) popupView.findViewById(R.id.tv_popup_started))
-                .setText(formatStartTime(shift.startedAtMillis));
-        ((TextView) popupView.findViewById(R.id.tv_popup_duration))
-                .setText(formatDuration(shift.startedAtMillis));
-        ((TextView) popupView.findViewById(R.id.tv_popup_opening_cash))
-                .setText(formatPeso(shift.openingCash));
-        ((TextView) popupView.findViewById(R.id.tv_popup_current_sales))
-                .setText(formatPeso(shift.currentSales));
-        ((TextView) popupView.findViewById(R.id.tv_popup_transactions))
-                .setText(String.valueOf(shift.transactionCount));
-        ((TextView) popupView.findViewById(R.id.tv_popup_cash_sales))
-                .setText(formatPeso(shift.cashSales));
-        ((TextView) popupView.findViewById(R.id.tv_popup_cash_in))
-                .setText(formatPeso(shift.cashIn));
-        ((TextView) popupView.findViewById(R.id.tv_popup_cash_out))
-                .setText(formatPeso(shift.cashOut));
-        ((TextView) popupView.findViewById(R.id.tv_popup_expenses))
-                .setText(formatPeso(shift.expenses));
-        ((TextView) popupView.findViewById(R.id.tv_popup_expected_cash))
-                .setText(formatPeso(shift.getExpectedCashInDrawer()));
+        View dotStatus = popupView.findViewById(R.id.view_popup_status_dot);
+        if (dotStatus != null) {
+            dotStatus.setBackgroundResource(shift.isActive ? R.drawable.ic_shift_active_dot : android.R.color.darker_gray);
+        }
+
+        TextView tvStarted = popupView.findViewById(R.id.tv_popup_started);
+        if (tvStarted != null) tvStarted.setText(formatStartTime(shift.startedAtMillis));
+
+        TextView tvDuration = popupView.findViewById(R.id.tv_popup_duration);
+        if (tvDuration != null) tvDuration.setText(formatDuration(shift.startedAtMillis));
+
+        TextView tvOpening = popupView.findViewById(R.id.tv_popup_opening_cash);
+        if (tvOpening != null) tvOpening.setText(formatPeso(shift.openingCash));
+
+        TextView tvSales = popupView.findViewById(R.id.tv_popup_current_sales);
+        if (tvSales != null) tvSales.setText(formatPeso(shift.currentSales));
+
+        TextView tvTx = popupView.findViewById(R.id.tv_popup_transactions);
+        if (tvTx != null) tvTx.setText(String.valueOf(shift.transactionCount));
+
+        TextView tvCashSales = popupView.findViewById(R.id.tv_popup_cash_sales);
+        if (tvCashSales != null) tvCashSales.setText(formatPeso(shift.cashSales));
+
+        TextView tvCashIn = popupView.findViewById(R.id.tv_popup_cash_in);
+        if (tvCashIn != null) tvCashIn.setText(formatPeso(shift.cashIn));
+
+        TextView tvCashOut = popupView.findViewById(R.id.tv_popup_cash_out);
+        if (tvCashOut != null) tvCashOut.setText(formatPeso(shift.cashOut));
+
+        TextView tvExpenses = popupView.findViewById(R.id.tv_popup_expenses);
+        if (tvExpenses != null) {
+            tvExpenses.setText(formatPeso(shift.expenses));
+            if (shift.expenses > 0) {
+                tvExpenses.setTextColor(Color.parseColor("#C85A2B"));
+            }
+        }
+
+        TextView tvExpected = popupView.findViewById(R.id.tv_popup_expected_cash);
+        if (tvExpected != null) tvExpected.setText(formatPeso(shift.getExpectedCashInDrawer()));
     }
 
     private void showDrawerAmountDialog(String title, OnAmountConfirmed callback) {
@@ -250,9 +313,10 @@ public class ShiftSessionController {
                 .setMessage("Expected cash in drawer: " + formatPeso(currentShift.getExpectedCashInDrawer())
                         + "\n\nAre you sure you want to end this shift?")
                 .setPositiveButton("End Shift", (dialog, which) -> {
-                    currentShift.isActive = false;
+                    PosStorageManager.getInstance().logClosedShift(currentShift);
                     refreshShiftPill();
-                    Toast.makeText(activity, "Shift ended", Toast.LENGTH_SHORT).show();
+                    BaristaShiftFlowController flowController = new BaristaShiftFlowController(activity, cashierName, cashierRole);
+                    flowController.showFullScreenShiftDetailsScreen(currentShift);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -283,6 +347,7 @@ public class ShiftSessionController {
                             System.currentTimeMillis(),
                             opening
                     );
+                    PosStorageManager.getInstance().setActiveShift(currentShift);
                     refreshShiftPill();
                 })
                 .setNegativeButton("Cancel", null)

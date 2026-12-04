@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:text="Active"
-            android:textColor="#15803D"
+            android:textColor="#0F7648"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -356,7 +356,7 @@
             android:focusable="true"
             android:paddingVertical="4dp"
             android:text="View shift"
-            android:textColor="#15803D"
+            android:textColor="#0F7648"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -374,7 +374,7 @@
             android:focusable="true"
             android:paddingVertical="4dp"
             android:text="End shift"
-            android:textColor="#DC2626"
+            android:textColor="#C85A2B"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
