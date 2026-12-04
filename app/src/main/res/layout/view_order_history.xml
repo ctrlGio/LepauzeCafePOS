@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9FAFB"
+    android:background="#F6F7F6"
     android:padding="24dp">
 
     <!-- Title Section on the Left -->
@@ -93,10 +93,10 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:minWidth="860dp"
+                android:minWidth="820dp"
                 android:orientation="vertical">
 
-                <!-- Table Header Row -->
+                <!-- Table Header Row (Left arrow spacer + 7 columns, Action removed) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
@@ -104,6 +104,11 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
+
+                    <View
+                        android:layout_width="24dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="8dp" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -163,17 +168,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:gravity="end"
                         android:text="Total"
-                        android:textColor="#4B5563"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="Action"
                         android:textColor="#4B5563"
                         android:textSize="13sp"
                         android:textStyle="bold" />
