@@ -16,6 +16,14 @@
             android:name=".MainActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".AdminActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UserAccountActivity"
+            android:exported="false" />
+
         <!-- Login Activity (Set as the starting activity) -->
         <activity
             android:name=".LoginActivity"
@@ -26,14 +34,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".AdminActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
     </application>
 
 </manifest>

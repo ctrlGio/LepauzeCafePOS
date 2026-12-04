@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawer_layout_admin"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F6F7F6"
+    tools:context=".AdminActivity">
+
+    <!-- Main Admin Screen Content: Header + Swappable Workspace -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/container_admin_main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F6F7F6">
+
+        <!-- 1. TOP ADMIN HEADER -->
+        <include
+            android:id="@+id/include_admin_header"
+            layout="@layout/layout_admin_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- 2. SWAPPABLE ADMIN WORKSPACE CONTAINER -->
+        <FrameLayout
+            android:id="@+id/container_admin_workspace"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="#F6F7F6"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/include_admin_header">
+
+            <include
+                android:id="@+id/include_admin_dashboard"
+                layout="@layout/view_admin_dashboard"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </FrameLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- 3. SLIDE-OUT ADMIN NAVIGATION DRAWER -->
+    <include
+        android:id="@+id/include_admin_drawer"
+        layout="@layout/layout_admin_drawer"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start" />
+
+</androidx.drawerlayout.widget.DrawerLayout>

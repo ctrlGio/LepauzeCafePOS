@@ -96,43 +96,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 2. Sales -->
-            <LinearLayout
-                android:id="@+id/nav_admin_sales"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <ImageView
-                    android:id="@+id/iv_nav_admin_sales"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_outlined_box"
-                    android:contentDescription="@null"
-                    android:padding="6dp"
-                    android:src="@drawable/baseline_sale_24"
-                    app:tint="#9CA3AF" />
-
-                <TextView
-                    android:id="@+id/tv_nav_admin_sales"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Sales"
-                    android:textColor="#9CA3AF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- 3. Sales Report -->
+            <!-- 2. Sales Report -->
             <LinearLayout
                 android:id="@+id/_report_admin_sales"
                 android:layout_width="match_parent"
@@ -167,7 +131,6 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
 
             <!-- 3. Menu -->
             <LinearLayout

@@ -56,5 +56,7 @@ dependencies {
     // 4. ZXing Barcode Core (For scanning product barcodes using the device camera)
     implementation 'com.google.zxing:core:3.5.3'
 
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+
     implementation("com.airbnb.android:lottie:6.3.0")
 }
