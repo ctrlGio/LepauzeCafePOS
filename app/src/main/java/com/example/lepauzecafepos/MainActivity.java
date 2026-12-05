@@ -3,17 +3,21 @@ package com.example.lepauzecafepos;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.util.Log;
+import android.text.InputType;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.ImageButton;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.graphics.Insets;
@@ -22,59 +26,40 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
-import com.example.lepauzecafepos.model.CartItem;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.example.lepauzecafepos.model.ShiftSession;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
     private DrawerLayout drawerLayout;
     private View leftMenuDrawer;
-    private View adminDrawer;
-    private FrameLayout layoutCatalogContainer;
-    private View checkoutSidebar;
 
-    private ShiftSessionController shiftController;
-    private CheckoutController checkoutController;
-    private OrderHistoryController historyController;
-    private BaristaShiftFlowController baristaShiftController;
+    private ShiftSession currentShift;
+    private PopupWindow shiftPopupWindow;
 
     private String activeCashierName = "Demo Barista";
     private String activeCashierRole = "Barista";
-    private boolean isHistoryViewActive = false;
-    private boolean isAdminMenuActive = false;
 
-    private final List<CartItem> cartItems = new ArrayList<>();
-
-    // Toolbar views (layout_toolbar.xml)
     private View btnMenuContainer;
+    private View pillShiftStatus;
+    private ImageView ivShiftIndicator;
+    private TextView tvShiftStatus;
+    private TextView tvShiftDetails;
 
-    // Cashier left drawer views (layout_left_menu.xml)
-    private View btnCollapseMenu;
-    private View cardCashier;
-    private TextView tvDrawerCashierShift;
-    private View navCashier;
-    private ImageView ivNavCashier;
-    private TextView tvNavCashier;
-    private View navHistory;
-    private ImageView ivNavHistory;
-    private TextView tvNavHistory;
-    private View navLogout;
+    private View btnCustomerIcon;
+    private TextView tvCustomerName;
+    private View btnEditCustomer;
+    private TextView spinnerOrderType;
+    private Button btnCloseOrder;
+    private Button btnPlaceOrder;
 
-    // Admin drawer views
-    private ImageButton btnAdminCollapseMenu;
-    private View navAdminDashboard;
-    private View navAdminSalesReport;
-    private View navAdminMenu;
-    private ImageView ivNavAdminMenu;
-    private TextView tvNavAdminMenu;
-    private View navAdminEmployees;
-    private View navAdminSettings;
-    private View navAdminLogout;
+    public interface OnAmountConfirmed {
+        void onConfirmed(double amount);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,20 +67,8 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        // --- Firebase test (delete after it works) ---
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        Map<String, Object> test = new HashMap<>();
-        test.put("message", "Hello from LePauze POS");
-        db.collection("test").add(test)
-                .addOnSuccessListener(ref -> Log.d("Firebase", "Saved: " + ref.getId()))
-                .addOnFailureListener(e -> Log.e("Firebase", "Failed", e));
-        // --- end test ---
-
         drawerLayout = findViewById(R.id.drawer_layout);
         leftMenuDrawer = findViewById(R.id.include_left_menu);
-        adminDrawer = findViewById(R.id.layout_admin_drawer_root);
-        layoutCatalogContainer = findViewById(R.id.layout_catalog_container);
-        checkoutSidebar = findViewById(R.id.include_checkout_sidebar);
 
         View rootContent = findViewById(R.id.main);
         if (rootContent != null) {
@@ -106,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
+        // 1. Read cashier info passed from LoginActivity (with safe defaults)
         String extraName = getIntent().getStringExtra(LoginActivity.EXTRA_CASHIER_NAME);
         String extraRole = getIntent().getStringExtra(LoginActivity.EXTRA_CASHIER_ROLE);
         if (extraName != null && !extraName.trim().isEmpty()) {
@@ -115,258 +89,55 @@ public class MainActivity extends AppCompatActivity {
             activeCashierRole = extraRole.trim();
         }
 
-        baristaShiftController = new BaristaShiftFlowController(this, activeCashierName, activeCashierRole);
-
-        bindLeftMenuDrawer();
-        bindAdminDrawer();
-
-        shiftController = new ShiftSessionController(this, activeCashierName, activeCashierRole);
-        shiftController.bindToolbarViews(findViewById(R.id.main), tvDrawerCashierShift);
-
-        checkoutController = new CheckoutController(this, cartItems, shiftController);
-        if (checkoutSidebar != null) {
-            checkoutController.bindControls(checkoutSidebar);
-        }
-
-        historyController = new OrderHistoryController(this);
-
-        bindToolbarViews();
-        setupDrawerBackHandler();
-
-        if (isAdminUser()) {
-            openAdminMenuWorkspace();
-        } else {
-            showCatalogWorkspace();
-            // Prompt start shift first for Barista if no shift started
-            if (drawerLayout != null) {
-                baristaShiftController.checkAndPromptStartShift(drawerLayout, this::showCatalogWorkspace);
-            }
-        }
-    }
-
-    private boolean isAdminUser() {
-        return "Admin".equalsIgnoreCase(activeCashierRole);
-    }
-
-    private View getActiveDrawerView() {
-        if (isAdminUser() && adminDrawer != null) {
-            return adminDrawer;
-        }
-        return leftMenuDrawer;
-    }
-
-    private void handleAdminMenuAccess() {
-        if (!isAdminUser()) {
-            Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        openAdminMenuWorkspace();
-    }
-
-    private void bindToolbarViews() {
+        // 2. Bind toolbar views (included from layout_toolbar.xml)
         btnMenuContainer = findViewById(R.id.btn_menu_container);
+        pillShiftStatus = findViewById(R.id.pill_shift_status);
+        ivShiftIndicator = findViewById(R.id.iv_shift_indicator);
+        tvShiftStatus = findViewById(R.id.tv_shift_status);
+        tvShiftDetails = findViewById(R.id.tv_shift_details);
+
         if (btnMenuContainer != null) {
             TooltipCompat.setTooltipText(btnMenuContainer, "Menu");
-            btnMenuContainer.setOnClickListener(v -> toggleActiveDrawer());
+            btnMenuContainer.setOnClickListener(v -> toggleLeftMenuDrawer());
         }
+
+        if (pillShiftStatus != null) {
+            TooltipCompat.setTooltipText(pillShiftStatus, "Shift details");
+            pillShiftStatus.setOnClickListener(this::toggleShiftPopover);
+        }
+
+        // 3. Bind sidebar interactive controls (included from layout_checkout_sidebar.xml)
+        btnCustomerIcon = findViewById(R.id.btn_customer_icon);
+        tvCustomerName = findViewById(R.id.tv_customer_name);
+        btnEditCustomer = findViewById(R.id.btn_edit_customer);
+        spinnerOrderType = findViewById(R.id.spinner_order_type);
+        btnCloseOrder = findViewById(R.id.btn_close_order);
+        btnPlaceOrder = findViewById(R.id.btn_place_order);
+
+        setupSidebarInteractiveControls();
+        setupDrawerBackHandler();
+
+        // 4. Initialize sample shift for the logged-in user
+        currentShift = createDemoShiftForUser(activeCashierName, activeCashierRole);
+        refreshShiftPill();
     }
 
-    private void bindLeftMenuDrawer() {
-        if (leftMenuDrawer == null) return;
-
-        btnCollapseMenu = leftMenuDrawer.findViewById(R.id.btn_collapse_menu);
-        cardCashier = leftMenuDrawer.findViewById(R.id.card_cashier);
-        tvDrawerCashierShift = leftMenuDrawer.findViewById(R.id.tv_cashier_shift);
-
-        navCashier = leftMenuDrawer.findViewById(R.id.nav_cashier);
-        ivNavCashier = leftMenuDrawer.findViewById(R.id.iv_nav_cashier);
-        tvNavCashier = leftMenuDrawer.findViewById(R.id.tv_nav_cashier);
-
-        navHistory = leftMenuDrawer.findViewById(R.id.nav_history);
-        ivNavHistory = leftMenuDrawer.findViewById(R.id.iv_nav_history);
-        tvNavHistory = leftMenuDrawer.findViewById(R.id.tv_nav_history);
-
-        navLogout = leftMenuDrawer.findViewById(R.id.nav_logout);
-
-        if (btnCollapseMenu != null) {
-            btnCollapseMenu.setOnClickListener(v -> closeAllDrawers());
-        }
-
-        if (cardCashier != null) {
-            cardCashier.setOnClickListener(v -> {
-                closeAllDrawers();
-                if (!isAdminUser() && baristaShiftController != null) {
-                    baristaShiftController.handleSwitchAccount();
-                } else {
-                    switchCashier();
-                }
-            });
-        }
-
-        if (navCashier != null) {
-            navCashier.setOnClickListener(v -> {
-                closeAllDrawers();
-                showCatalogWorkspace();
-            });
-        }
-
-        if (navHistory != null) {
-            navHistory.setOnClickListener(v -> {
-                closeAllDrawers();
-                openOrderHistoryWorkspace();
-            });
-        }
-
-        if (navLogout != null) {
-            navLogout.setOnClickListener(v -> {
-                closeAllDrawers();
-                if (!isAdminUser() && baristaShiftController != null) {
-                    baristaShiftController.handleLogout(() -> switchCashier());
-                } else {
-                    switchCashier();
-                }
-            });
-        }
-
-        updateDrawerActiveState(false);
-    }
-
-    private void bindAdminDrawer() {
-        if (adminDrawer == null) return;
-
-        btnAdminCollapseMenu = adminDrawer.findViewById(R.id.btn_admin_collapse_menu);
-        navAdminDashboard = adminDrawer.findViewById(R.id.nav_admin_dashboard);
-        navAdminSalesReport = adminDrawer.findViewById(R.id._report_admin_sales);
-        navAdminMenu = adminDrawer.findViewById(R.id.nav_admin_menu);
-        ivNavAdminMenu = adminDrawer.findViewById(R.id.iv_nav_admin_menu);
-        tvNavAdminMenu = adminDrawer.findViewById(R.id.tv_nav_admin_menu);
-        navAdminEmployees = adminDrawer.findViewById(R.id.nav_admin_employees);
-        navAdminSettings = adminDrawer.findViewById(R.id.nav_admin_settings);
-        navAdminLogout = adminDrawer.findViewById(R.id.nav_admin_logout);
-
-        if (btnAdminCollapseMenu != null) {
-            btnAdminCollapseMenu.setOnClickListener(v -> closeAllDrawers());
-        }
-
-        if (navAdminDashboard != null) {
-            navAdminDashboard.setOnClickListener(v -> {
-                closeAllDrawers();
-                Toast.makeText(this, "Dashboard view coming soon", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (navAdminSalesReport != null) {
-            navAdminSalesReport.setOnClickListener(v -> {
-                closeAllDrawers();
-                openOrderHistoryWorkspace();
-            });
-        }
-
-        if (navAdminMenu != null) {
-            navAdminMenu.setOnClickListener(v -> {
-                closeAllDrawers();
-                handleAdminMenuAccess();
-            });
-        }
-
-        if (navAdminEmployees != null) {
-            navAdminEmployees.setOnClickListener(v -> {
-                closeAllDrawers();
-                Toast.makeText(this, "Employees view coming soon", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (navAdminSettings != null) {
-            navAdminSettings.setOnClickListener(v -> {
-                closeAllDrawers();
-                Toast.makeText(this, "Settings view coming soon", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (navAdminLogout != null) {
-            navAdminLogout.setOnClickListener(v -> switchCashier());
-        }
-
-        updateAdminDrawerActiveState(false);
-    }
-
-    private void updateDrawerActiveState(boolean historySelected) {
-        isHistoryViewActive = historySelected;
-
-        int activeColor = Color.parseColor("#0F7648");
-        int inactiveColor = Color.parseColor("#9CA3AF");
-
-        if (ivNavCashier != null) {
-            ivNavCashier.setColorFilter(historySelected ? inactiveColor : activeColor);
-        }
-        if (tvNavCashier != null) {
-            tvNavCashier.setTextColor(historySelected ? inactiveColor : activeColor);
-        }
-
-        if (ivNavHistory != null) {
-            ivNavHistory.setColorFilter(historySelected ? activeColor : inactiveColor);
-        }
-        if (tvNavHistory != null) {
-            tvNavHistory.setTextColor(historySelected ? activeColor : inactiveColor);
-        }
-    }
-
-    private void updateAdminDrawerActiveState(boolean menuSelected) {
-        int activeColor = Color.parseColor("#0F7648");
-        int inactiveColor = Color.parseColor("#9CA3AF");
-
-        if (ivNavAdminMenu != null) {
-            ivNavAdminMenu.setColorFilter(menuSelected ? activeColor : inactiveColor);
-        }
-        if (tvNavAdminMenu != null) {
-            tvNavAdminMenu.setTextColor(menuSelected ? activeColor : inactiveColor);
-        }
-    }
-
-    private void toggleActiveDrawer() {
+    private void toggleLeftMenuDrawer() {
         if (drawerLayout == null) return;
 
-        View targetDrawer = getActiveDrawerView();
-        if (targetDrawer == null) return;
-
-        if (drawerLayout.isDrawerOpen(targetDrawer)) {
-            drawerLayout.closeDrawer(targetDrawer);
-        } else {
-            closeAllDrawers();
-            drawerLayout.openDrawer(targetDrawer);
-        }
-    }
-
-    private void closeAllDrawers() {
-        if (drawerLayout == null) return;
-        if (leftMenuDrawer != null && drawerLayout.isDrawerOpen(leftMenuDrawer)) {
-            drawerLayout.closeDrawer(leftMenuDrawer);
-        }
-        if (adminDrawer != null && drawerLayout.isDrawerOpen(adminDrawer)) {
-            drawerLayout.closeDrawer(adminDrawer);
-        }
         if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
             drawerLayout.closeDrawer(GravityCompat.START);
+        } else {
+            drawerLayout.openDrawer(GravityCompat.START);
         }
-    }
-
-    private boolean isAnyDrawerOpen() {
-        if (drawerLayout == null) return false;
-        boolean leftOpen = leftMenuDrawer != null && drawerLayout.isDrawerOpen(leftMenuDrawer);
-        boolean adminOpen = adminDrawer != null && drawerLayout.isDrawerOpen(adminDrawer);
-        return leftOpen || adminOpen || drawerLayout.isDrawerOpen(GravityCompat.START);
     }
 
     private void setupDrawerBackHandler() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (isAnyDrawerOpen()) {
-                    closeAllDrawers();
-                    return;
-                }
-                if (isAdminMenuActive || isHistoryViewActive) {
-                    showCatalogWorkspace();
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
                     return;
                 }
                 setEnabled(false);
@@ -375,81 +146,310 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void openAdminMenuWorkspace() {
-        if (!isAdminUser()) {
-            Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
-            return;
+    public void switchCashier() {
+        if (drawerLayout != null) {
+            drawerLayout.closeDrawer(GravityCompat.START);
         }
-
-        isAdminMenuActive = true;
-        isHistoryViewActive = false;
-        updateDrawerActiveState(false);
-        updateAdminDrawerActiveState(true);
-
-        if (checkoutSidebar != null) {
-            checkoutSidebar.setVisibility(View.GONE);
-        }
-
-        if (layoutCatalogContainer == null) return;
-        layoutCatalogContainer.removeAllViews();
-
-        View menuView = LayoutInflater.from(this)
-                .inflate(R.layout.view_admin_menu, layoutCatalogContainer, false);
-        layoutCatalogContainer.addView(menuView);
-    }
-
-    private void openOrderHistoryWorkspace() {
-        isAdminMenuActive = false;
-        updateDrawerActiveState(true);
-        updateAdminDrawerActiveState(false);
-        if (historyController != null) {
-            historyController.openHistoryWorkspace(layoutCatalogContainer, checkoutSidebar);
-        }
-    }
-
-    private void showCatalogWorkspace() {
-        isAdminMenuActive = false;
-        updateDrawerActiveState(false);
-        updateAdminDrawerActiveState(false);
-
-        if (checkoutSidebar != null) {
-            checkoutSidebar.setVisibility(View.VISIBLE);
-        }
-
-        if (layoutCatalogContainer == null) return;
-        layoutCatalogContainer.removeAllViews();
-
-        View catalogView = LayoutInflater.from(this)
-                .inflate(R.layout.view_pos_catalog, layoutCatalogContainer, false);
-        layoutCatalogContainer.addView(catalogView);
-
-        PosCatalogController catalogController = new PosCatalogController(this, cartItems, () -> {
-            if (checkoutController != null) {
-                checkoutController.refreshCartList();
-            }
-        });
-        catalogController.bindCatalog(catalogView);
-
-        if (checkoutController != null) {
-            checkoutController.bindCartList(findViewById(R.id.include_checkout_sidebar));
-        }
-    }
-
-    private void switchCashier() {
-        closeAllDrawers();
         Intent intent = new Intent(MainActivity.this, LoginActivity.class);
         startActivity(intent);
         finish();
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (shiftController != null) {
-            shiftController.dismissPopup();
+    public void endActiveShiftFromMenu() {
+        if (drawerLayout != null) {
+            drawerLayout.closeDrawer(GravityCompat.START);
         }
-        if (historyController != null) {
-            historyController.dismissPopup();
+        confirmEndShift();
+    }
+
+    private void setupSidebarInteractiveControls() {
+        View.OnClickListener customerEditListener = v -> showEditCustomerDialog();
+
+        if (btnCustomerIcon != null) {
+            TooltipCompat.setTooltipText(btnCustomerIcon, "Customer Info");
+            btnCustomerIcon.setOnClickListener(customerEditListener);
         }
+
+        if (tvCustomerName != null) {
+            TooltipCompat.setTooltipText(tvCustomerName, "Edit Customer Name");
+            tvCustomerName.setOnClickListener(customerEditListener);
+        }
+
+        if (btnEditCustomer != null) {
+            TooltipCompat.setTooltipText(btnEditCustomer, "Edit Customer Name");
+            btnEditCustomer.setOnClickListener(customerEditListener);
+        }
+
+        if (spinnerOrderType != null) {
+            TooltipCompat.setTooltipText(spinnerOrderType, "Select Order Type");
+            spinnerOrderType.setOnClickListener(v -> {
+                String[] orderTypes = new String[]{"Dine In", "Take Out", "Delivery"};
+                new AlertDialog.Builder(this)
+                        .setTitle("Select Order Type")
+                        .setItems(orderTypes, (dialog, which) -> spinnerOrderType.setText(orderTypes[which]))
+                        .show();
+            });
+        }
+
+        if (btnCloseOrder != null) {
+            TooltipCompat.setTooltipText(btnCloseOrder, "Cancel Order");
+            btnCloseOrder.setOnClickListener(v ->
+                    Toast.makeText(this, "Order cancelled", Toast.LENGTH_SHORT).show()
+            );
+        }
+
+        if (btnPlaceOrder != null) {
+            TooltipCompat.setTooltipText(btnPlaceOrder, "Place Order");
+            btnPlaceOrder.setOnClickListener(v ->
+                    Toast.makeText(this, "Order placed", Toast.LENGTH_SHORT).show()
+            );
+        }
+    }
+
+    private void showEditCustomerDialog() {
+        if (tvCustomerName == null) return;
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(tvCustomerName.getText().toString());
+        input.setSelection(input.getText().length());
+
+        new AlertDialog.Builder(this)
+                .setTitle("Edit Customer Name")
+                .setMessage("Enter customer name")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newName = input.getText().toString().trim();
+                    if (!newName.isEmpty()) {
+                        tvCustomerName.setText(newName);
+                        Toast.makeText(this, "Customer updated to " + newName, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private ShiftSession createDemoShiftForUser(String name, String role) {
+        long now = System.currentTimeMillis();
+        long startedAt = now - (2 * 60 * 60 * 1000L); // Started 2 hours ago for testing
+        ShiftSession session = new ShiftSession(name, role, true, startedAt, 0.00);
+        session.currentSales = 7376.50;
+        session.transactionCount = 23;
+        session.cashSales = 4253.00;
+        return session;
+    }
+
+    private void refreshShiftPill() {
+        if (tvShiftStatus == null || tvShiftDetails == null) return;
+
+        if (currentShift != null && currentShift.isActive) {
+            tvShiftStatus.setText("Shift active");
+            tvShiftStatus.setTextColor(Color.parseColor("#15803D"));
+            if (ivShiftIndicator != null) {
+                ivShiftIndicator.setImageResource(R.drawable.ic_shift_active_dot);
+            }
+            String details = "Started " + formatStartTime(currentShift.startedAtMillis)
+                    + " · Opening cash " + formatPeso(currentShift.openingCash);
+            tvShiftDetails.setText(details);
+        } else {
+            tvShiftStatus.setText("No active shift");
+            tvShiftStatus.setTextColor(Color.parseColor("#6B7280"));
+            tvShiftDetails.setText("Tap to start a shift");
+        }
+    }
+
+    private void toggleShiftPopover(View anchorPill) {
+        if (currentShift == null || !currentShift.isActive) {
+            showStartShiftDialog();
+            return;
+        }
+
+        if (shiftPopupWindow != null && shiftPopupWindow.isShowing()) {
+            shiftPopupWindow.dismiss();
+            return;
+        }
+
+        View popupView = LayoutInflater.from(this).inflate(R.layout.popup_shift_details, null);
+        bindShiftPopup(popupView, currentShift);
+
+        int widthPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 310, getResources().getDisplayMetrics());
+
+        shiftPopupWindow = new PopupWindow(
+                popupView,
+                widthPx,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true
+        );
+        shiftPopupWindow.setElevation(16f);
+
+        ImageView chevron = anchorPill.findViewById(R.id.iv_shift_chevron);
+        if (chevron != null) {
+            chevron.animate().rotation(90f).setDuration(150).start();
+        }
+
+        shiftPopupWindow.setOnDismissListener(() -> {
+            if (chevron != null) {
+                chevron.animate().rotation(0f).setDuration(150).start();
+            }
+        });
+
+        popupView.findViewById(R.id.btn_popup_cash_in).setOnClickListener(v -> {
+            shiftPopupWindow.dismiss();
+            showDrawerAmountDialog("Cash in", amount -> {
+                currentShift.cashIn += amount;
+                Toast.makeText(this, "Added " + formatPeso(amount) + " Cash In", Toast.LENGTH_SHORT).show();
+            });
+        });
+
+        popupView.findViewById(R.id.btn_popup_cash_out).setOnClickListener(v -> {
+            shiftPopupWindow.dismiss();
+            showDrawerAmountDialog("Cash out", amount -> {
+                currentShift.cashOut += amount;
+                Toast.makeText(this, "Recorded " + formatPeso(amount) + " Cash Out", Toast.LENGTH_SHORT).show();
+            });
+        });
+
+        popupView.findViewById(R.id.btn_popup_add_expense).setOnClickListener(v -> {
+            shiftPopupWindow.dismiss();
+            showDrawerAmountDialog("Add expense", amount -> {
+                currentShift.expenses += amount;
+                Toast.makeText(this, "Added " + formatPeso(amount) + " Expense", Toast.LENGTH_SHORT).show();
+            });
+        });
+
+        popupView.findViewById(R.id.btn_popup_view_shift).setOnClickListener(v -> {
+            shiftPopupWindow.dismiss();
+            Toast.makeText(this, "Full shift details view coming next", Toast.LENGTH_SHORT).show();
+        });
+
+        popupView.findViewById(R.id.btn_popup_end_shift).setOnClickListener(v -> {
+            shiftPopupWindow.dismiss();
+            confirmEndShift();
+        });
+
+        int yOffsetPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());
+        shiftPopupWindow.showAsDropDown(anchorPill, 0, yOffsetPx);
+    }
+
+    private void bindShiftPopup(View popupView, ShiftSession shift) {
+        ((TextView) popupView.findViewById(R.id.tv_popup_cashier_name)).setText(shift.cashierName);
+        ((TextView) popupView.findViewById(R.id.tv_popup_cashier_role)).setText(shift.cashierRole);
+
+        TextView tvStatus = popupView.findViewById(R.id.tv_popup_status);
+        tvStatus.setText(shift.isActive ? "Active" : "Closed");
+        tvStatus.setTextColor(Color.parseColor(shift.isActive ? "#15803D" : "#6B7280"));
+
+        ((TextView) popupView.findViewById(R.id.tv_popup_started))
+                .setText(formatStartTime(shift.startedAtMillis));
+        ((TextView) popupView.findViewById(R.id.tv_popup_duration))
+                .setText(formatDuration(shift.startedAtMillis));
+        ((TextView) popupView.findViewById(R.id.tv_popup_opening_cash))
+                .setText(formatPeso(shift.openingCash));
+        ((TextView) popupView.findViewById(R.id.tv_popup_current_sales))
+                .setText(formatPeso(shift.currentSales));
+        ((TextView) popupView.findViewById(R.id.tv_popup_transactions))
+                .setText(String.valueOf(shift.transactionCount));
+        ((TextView) popupView.findViewById(R.id.tv_popup_cash_sales))
+                .setText(formatPeso(shift.cashSales));
+        ((TextView) popupView.findViewById(R.id.tv_popup_cash_in))
+                .setText(formatPeso(shift.cashIn));
+        ((TextView) popupView.findViewById(R.id.tv_popup_cash_out))
+                .setText(formatPeso(shift.cashOut));
+        ((TextView) popupView.findViewById(R.id.tv_popup_expenses))
+                .setText(formatPeso(shift.expenses));
+        ((TextView) popupView.findViewById(R.id.tv_popup_expected_cash))
+                .setText(formatPeso(shift.getExpectedCashInDrawer()));
+    }
+
+    private void showDrawerAmountDialog(String title, OnAmountConfirmed callback) {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setHint("0.00");
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage("Enter amount (₱)")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String raw = input.getText().toString().trim();
+                    if (!raw.isEmpty()) {
+                        try {
+                            double value = Double.parseDouble(raw);
+                            if (value > 0) {
+                                callback.onConfirmed(value);
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmEndShift() {
+        new AlertDialog.Builder(this)
+                .setTitle("End Shift")
+                .setMessage("Expected cash in drawer: " + formatPeso(currentShift.getExpectedCashInDrawer())
+                        + "\n\nAre you sure you want to end this shift?")
+                .setPositiveButton("End Shift", (dialog, which) -> {
+                    currentShift.isActive = false;
+                    refreshShiftPill();
+                    Toast.makeText(this, "Shift ended", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showStartShiftDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setHint("0.00");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Start New Shift")
+                .setMessage("Enter opening cash amount (₱)")
+                .setView(input)
+                .setPositiveButton("Start Shift", (dialog, which) -> {
+                    double opening = 0.0;
+                    String raw = input.getText().toString().trim();
+                    if (!raw.isEmpty()) {
+                        try {
+                            opening = Double.parseDouble(raw);
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                    currentShift = new ShiftSession(
+                            activeCashierName,
+                            activeCashierRole,
+                            true,
+                            System.currentTimeMillis(),
+                            opening
+                    );
+                    refreshShiftPill();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private String formatPeso(double amount) {
+        NumberFormat formatter = NumberFormat.getNumberInstance(Locale.US);
+        formatter.setMinimumFractionDigits(2);
+        formatter.setMaximumFractionDigits(2);
+        return "₱" + formatter.format(amount);
+    }
+
+    private String formatStartTime(long startMillis) {
+        SimpleDateFormat sdf = new SimpleDateFormat("h:mm a", Locale.getDefault());
+        return sdf.format(new Date(startMillis));
+    }
+
+    private String formatDuration(long startMillis) {
+        long elapsedMillis = Math.max(0L, System.currentTimeMillis() - startMillis);
+        long totalMinutes = elapsedMillis / (60 * 1000);
+        long hours = totalMinutes / 60;
+        long minutes = totalMinutes % 60;
+        return hours + "h " + minutes + "m";
     }
 }
