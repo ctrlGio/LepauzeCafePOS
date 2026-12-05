@@ -15,10 +15,17 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.lepauzecafepos.model.Order;
 import com.google.android.material.chip.Chip;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
 
 public class OrderHistoryController {
     private final Activity activity;
@@ -28,6 +35,8 @@ public class OrderHistoryController {
     private int totalHistoryPages = 5;
     private String selectedServiceFilter = "All";
     private String selectedDateRangeFilter = "All";
+    private long customHistoryStart = 0L;
+    private long customHistoryEnd = Long.MAX_VALUE;
     private static final int HISTORY_PAGE_SIZE = 10;
 
     public OrderHistoryController(Activity activity) {
@@ -52,10 +61,6 @@ public class OrderHistoryController {
                 .inflate(R.layout.view_order_history, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(historyView);
 
-        if (totalHistoryPages < 1) {
-            totalHistoryPages = 5;
-        }
-
         EditText etHistorySearch = historyView.findViewById(R.id.et_history_search);
         View btnFilter = historyView.findViewById(R.id.btn_filter);
         RecyclerView recyclerHistoryLogs = historyView.findViewById(R.id.recycler_history_logs);
@@ -65,19 +70,119 @@ public class OrderHistoryController {
             recyclerHistoryLogs.setLayoutManager(new LinearLayoutManager(activity));
         }
 
-        Runnable refreshHistoryPaginationUi = () -> refreshHistoryDataAndPagination(
-                historyView,
-                tvPageIndicator,
-                0,
-                () -> {
-                }
-        );
+        final String[] searchQuery = {"\u200B"}; // empty start marker
+        final Runnable[] refreshHistoryPaginationUi = new Runnable[1];
 
-        refreshHistoryPaginationUi.run();
+        refreshHistoryPaginationUi[0] = () -> {
+            List<Order> allOrders = PosStorageManager.getInstance().getOrders();
+            List<Order> filtered = new ArrayList<>();
+
+            long now = System.currentTimeMillis();
+            long dayStart = getStartOfDayMillis();
+            long weekStart = now - (7L * 24L * 60L * 60L * 1000L);
+
+            for (Order o : allOrders) {
+                if (o == null) continue;
+
+                if (!"All".equalsIgnoreCase(selectedServiceFilter)) {
+                    if (o.getOrderType() == null || !o.getOrderType().equalsIgnoreCase(selectedServiceFilter)) {
+                        continue;
+                    }
+                }
+
+                if ("Today".equalsIgnoreCase(selectedDateRangeFilter)) {
+                    if (o.getCreatedAtMillis() < dayStart) continue;
+                } else if ("This Week".equalsIgnoreCase(selectedDateRangeFilter)) {
+                    if (o.getCreatedAtMillis() < weekStart) continue;
+                } else if ("Custom".equalsIgnoreCase(selectedDateRangeFilter)) {
+                    if (o.getCreatedAtMillis() < customHistoryStart || o.getCreatedAtMillis() > customHistoryEnd) continue;
+                }
+
+                if (!searchQuery[0].isEmpty() && !"\u200B".equals(searchQuery[0])) {
+                    boolean matches = (o.getOrderId() != null && o.getOrderId().toLowerCase(Locale.getDefault()).contains(searchQuery[0])) ||
+                            (o.getCustomerName() != null && o.getCustomerName().toLowerCase(Locale.getDefault()).contains(searchQuery[0])) ||
+                            (o.getMenuSummary() != null && o.getMenuSummary().toLowerCase(Locale.getDefault()).contains(searchQuery[0]));
+                    if (!matches) continue;
+                }
+
+                filtered.add(o);
+            }
+
+            refreshHistoryDataAndPagination(
+                    historyView,
+                    tvPageIndicator,
+                    filtered.size(),
+                    () -> {
+                        if (recyclerHistoryLogs == null) return;
+                        int start = (currentHistoryPage - 1) * HISTORY_PAGE_SIZE;
+                        int end = Math.min(start + HISTORY_PAGE_SIZE, filtered.size());
+                        List<Order> pageItems = start < filtered.size() ? filtered.subList(start, end) : new ArrayList<>();
+
+                        recyclerHistoryLogs.setAdapter(new RecyclerView.Adapter<>() {
+                            @NonNull
+                            @Override
+                            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                                View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_history_order_row, parent, false);
+                                return new RecyclerView.ViewHolder(view) {};
+                            }
+
+                            @Override
+                            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                                Order o = pageItems.get(position);
+                                View v = holder.itemView;
+
+                                TextView tvId = v.findViewById(R.id.tv_row_order_id);
+                                TextView tvDate = v.findViewById(R.id.tv_row_date);
+                                TextView tvCustomer = v.findViewById(R.id.tv_row_customer);
+                                TextView tvMenu = v.findViewById(R.id.tv_row_menu_name);
+                                TextView tvService = v.findViewById(R.id.tv_row_service_type);
+                                TextView tvQty = v.findViewById(R.id.tv_row_qty);
+                                TextView tvTotal = v.findViewById(R.id.tv_row_total);
+
+                                if (tvId != null) tvId.setText(o.getOrderId());
+                                if (tvDate != null) tvDate.setText(o.getFormattedDate());
+                                if (tvCustomer != null) tvCustomer.setText(o.getCustomerName());
+                                if (tvMenu != null) tvMenu.setText(o.getMenuSummary());
+                                if (tvService != null) tvService.setText(o.getOrderType());
+                                if (tvQty != null) tvQty.setText(String.valueOf(o.getTotalQuantity()));
+                                if (tvTotal != null) tvTotal.setText(String.format(Locale.US, "₱%.2f", o.getTotalAmount()));
+                            }
+
+                            @Override
+                            public int getItemCount() {
+                                return pageItems.size();
+                            }
+                        });
+                    }
+            );
+        };
+
+        if (etHistorySearch != null) {
+            etHistorySearch.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    searchQuery[0] = s != null ? s.toString().trim().toLowerCase(Locale.getDefault()) : "";
+                    currentHistoryPage = 1;
+                    if (refreshHistoryPaginationUi[0] != null) refreshHistoryPaginationUi[0].run();
+                }
+                @Override public void afterTextChanged(android.text.Editable s) {}
+            });
+        }
+
+        refreshHistoryPaginationUi[0].run();
 
         if (btnFilter != null) {
-            btnFilter.setOnClickListener(v -> toggleHistoryFilterPopup(v, refreshHistoryPaginationUi));
+            btnFilter.setOnClickListener(v -> toggleHistoryFilterPopup(v, refreshHistoryPaginationUi[0]));
         }
+    }
+
+    private long getStartOfDayMillis() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
     }
 
     private void rebuildHistoryPagination(View historyView,
@@ -254,6 +359,8 @@ public class OrderHistoryController {
         Chip chipRangeAll = popupView.findViewById(R.id.chip_range_all);
         Chip chipRangeToday = popupView.findViewById(R.id.chip_range_today);
         Chip chipRangeWeek = popupView.findViewById(R.id.chip_range_week);
+        Chip chipRangeCustom = popupView.findViewById(R.id.chip_range_custom);
+        TextView tvCustomLabel = popupView.findViewById(R.id.tv_custom_date_range_label);
 
         Runnable applyCurrentSelectionsToChips = () -> {
             if (chipServiceAll != null) chipServiceAll.setChecked("All".equals(selectedServiceFilter));
@@ -263,14 +370,46 @@ public class OrderHistoryController {
             if (chipRangeAll != null) chipRangeAll.setChecked("All".equals(selectedDateRangeFilter));
             if (chipRangeToday != null) chipRangeToday.setChecked("Today".equals(selectedDateRangeFilter));
             if (chipRangeWeek != null) chipRangeWeek.setChecked("This Week".equals(selectedDateRangeFilter));
+            if (chipRangeCustom != null) {
+                boolean isCustom = "Custom".equals(selectedDateRangeFilter);
+                chipRangeCustom.setChecked(isCustom);
+                if (isCustom && tvCustomLabel != null) {
+                    tvCustomLabel.setVisibility(View.VISIBLE);
+                }
+            }
         };
         applyCurrentSelectionsToChips.run();
+
+        if (chipRangeCustom != null) {
+            chipRangeCustom.setOnClickListener(v -> {
+                Calendar cal = Calendar.getInstance();
+                new android.app.DatePickerDialog(activity, (view, year, month, dayOfMonth) -> {
+                    Calendar chosen = Calendar.getInstance();
+                    chosen.set(year, month, dayOfMonth, 0, 0, 0);
+                    chosen.set(Calendar.MILLISECOND, 0);
+                    customHistoryStart = chosen.getTimeInMillis();
+
+                    Calendar chosenEnd = Calendar.getInstance();
+                    chosenEnd.set(year, month, dayOfMonth, 23, 59, 59);
+                    chosenEnd.set(Calendar.MILLISECOND, 999);
+                    customHistoryEnd = chosenEnd.getTimeInMillis();
+
+                    selectedDateRangeFilter = "Custom";
+                    if (chipRangeCustom != null) chipRangeCustom.setChecked(true);
+                    if (tvCustomLabel != null) {
+                        tvCustomLabel.setVisibility(View.VISIBLE);
+                        tvCustomLabel.setText("Date: " + (month + 1) + "/" + dayOfMonth + "/" + year);
+                    }
+                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+            });
+        }
 
         View btnReset = popupView.findViewById(R.id.btn_filter_reset);
         if (btnReset != null) {
             btnReset.setOnClickListener(v -> {
                 selectedServiceFilter = "All";
                 selectedDateRangeFilter = "All";
+                if (tvCustomLabel != null) tvCustomLabel.setVisibility(View.GONE);
                 applyCurrentSelectionsToChips.run();
             });
         }
@@ -295,6 +434,8 @@ public class OrderHistoryController {
                     selectedDateRangeFilter = "Today";
                 } else if (chipRangeWeek != null && chipRangeWeek.isChecked()) {
                     selectedDateRangeFilter = "This Week";
+                } else if (chipRangeCustom != null && chipRangeCustom.isChecked()) {
+                    selectedDateRangeFilter = "Custom";
                 } else {
                     selectedDateRangeFilter = "All";
                 }

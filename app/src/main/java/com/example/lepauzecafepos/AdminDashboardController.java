@@ -1,6 +1,8 @@
 package com.example.lepauzecafepos;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.view.View;
 import android.widget.TextView;
 
@@ -155,22 +157,41 @@ public class AdminDashboardController {
 
     private void updateRangePillStyles() {
         if (rootView == null) return;
-        View p0 = rootView.findViewById(R.id.pill_dashboard_range_today);
-        View p7 = rootView.findViewById(R.id.pill_dashboard_range_7d);
-        View p30 = rootView.findViewById(R.id.pill_dashboard_range_30d);
+        TextView p0 = rootView.findViewById(R.id.pill_dashboard_range_today);
+        TextView p7 = rootView.findViewById(R.id.pill_dashboard_range_7d);
+        TextView p30 = rootView.findViewById(R.id.pill_dashboard_range_30d);
 
-        if (p0 != null) p0.setBackgroundColor(selectedRangeDays == 0 ? 0xFF0F7648 : 0x00000000);
-        if (p7 != null) p7.setBackgroundColor(selectedRangeDays == 7 ? 0xFF0F7648 : 0x00000000);
-        if (p30 != null) p30.setBackgroundColor(selectedRangeDays == 30 ? 0xFF0F7648 : 0x00000000);
+        TextView[] pills = new TextView[]{p0, p7, p30};
+        int[] days = new int[]{0, 7, 30};
+
+        for (int i = 0; i < pills.length; i++) {
+            if (pills[i] == null) continue;
+            boolean isSelected = (selectedRangeDays == days[i]);
+            if (isSelected) {
+                pills[i].setBackgroundResource(R.drawable.rounded_white_background);
+                pills[i].setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.parseColor("#0F7648")));
+                pills[i].setTextColor(android.graphics.Color.WHITE);
+            } else {
+                pills[i].setBackgroundResource(0);
+                pills[i].setBackgroundTintList(null);
+                pills[i].setTextColor(android.graphics.Color.parseColor("#111827"));
+            }
+        }
     }
 
     private void updateSummaryDayStyles() {
         if (rootView == null) return;
-        View bToday = rootView.findViewById(R.id.btn_summary_day_today);
-        View bYest = rootView.findViewById(R.id.btn_summary_day_yesterday);
+        TextView bToday = rootView.findViewById(R.id.btn_summary_day_today);
+        TextView bYest = rootView.findViewById(R.id.btn_summary_day_yesterday);
 
-        if (bToday != null) bToday.setBackgroundColor(isSummaryYesterday ? 0x00000000 : 0xFFFFFFFF);
-        if (bYest != null) bYest.setBackgroundColor(isSummaryYesterday ? 0xFFFFFFFF : 0x00000000);
+        if (bToday != null) {
+            bToday.setBackgroundTintList(ColorStateList.valueOf(isSummaryYesterday ? 0x00000000 : 0xFFFFFFFF));
+            bToday.setTextColor(isSummaryYesterday ? 0xFF6B7280 : 0xFF111827);
+        }
+        if (bYest != null) {
+            bYest.setBackgroundTintList(ColorStateList.valueOf(isSummaryYesterday ? 0xFFFFFFFF : 0x00000000));
+            bYest.setTextColor(isSummaryYesterday ? 0xFF111827 : 0xFF6B7280);
+        }
     }
 
     public void refresh() {
@@ -183,16 +204,29 @@ public class AdminDashboardController {
 
         long now = System.currentTimeMillis();
         long startTime = 0L;
+        long endTime = Long.MAX_VALUE;
+
         if (selectedRangeDays > 0) {
             startTime = now - (selectedRangeDays * 24L * 60L * 60L * 1000L);
         } else {
-            // Today start (midnight)
             Calendar cal = Calendar.getInstance();
             cal.set(Calendar.HOUR_OF_DAY, 0);
             cal.set(Calendar.MINUTE, 0);
             cal.set(Calendar.SECOND, 0);
             cal.set(Calendar.MILLISECOND, 0);
-            startTime = cal.getTimeInMillis();
+            if (isSummaryYesterday) {
+                cal.add(Calendar.DAY_OF_YEAR, -1);
+                startTime = cal.getTimeInMillis();
+                Calendar calEnd = Calendar.getInstance();
+                calEnd.setTimeInMillis(startTime);
+                calEnd.set(Calendar.HOUR_OF_DAY, 23);
+                calEnd.set(Calendar.MINUTE, 59);
+                calEnd.set(Calendar.SECOND, 59);
+                calEnd.set(Calendar.MILLISECOND, 999);
+                endTime = calEnd.getTimeInMillis();
+            } else {
+                startTime = cal.getTimeInMillis();
+            }
         }
 
         List<Order> allOrders = PosStorageManager.getInstance().getOrders();
@@ -200,14 +234,14 @@ public class AdminDashboardController {
 
         List<Order> filteredOrders = new ArrayList<>();
         for (Order o : allOrders) {
-            if (o != null && o.getCreatedAtMillis() >= startTime) {
+            if (o != null && o.getCreatedAtMillis() >= startTime && o.getCreatedAtMillis() <= endTime) {
                 filteredOrders.add(o);
             }
         }
 
         List<PosExpenseRecord> filteredExpenses = new ArrayList<>();
         for (PosExpenseRecord exp : allExpenses) {
-            if (exp != null && exp.getTimestampMillis() >= startTime) {
+            if (exp != null && exp.getTimestampMillis() >= startTime && exp.getTimestampMillis() <= endTime) {
                 filteredExpenses.add(exp);
             }
         }

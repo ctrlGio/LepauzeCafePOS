@@ -15,8 +15,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.lepauzecafepos.model.CartItem;
 import com.example.lepauzecafepos.model.Order;
@@ -60,6 +63,20 @@ public class CheckoutController {
         tvCustomerName = parentView.findViewById(R.id.tv_customer_name);
         btnEditCustomer = parentView.findViewById(R.id.btn_edit_customer);
 
+        if (tvCustomerName != null) {
+            tvCustomerName.setText("");
+            tvCustomerName.setHint("Customer name");
+            TooltipCompat.setTooltipText(tvCustomerName, "Edit Customer Name");
+            tvCustomerName.setOnClickListener(v -> showEditCustomerDialog());
+        }
+
+        if (btnEditCustomer != null) {
+            TooltipCompat.setTooltipText(btnEditCustomer, "Edit Customer Name");
+            btnEditCustomer.setOnClickListener(v -> showEditCustomerDialog());
+        }
+
+        updateOrderIdDisplay();
+
         btnDineIn = parentView.findViewById(R.id.btn_dine_in);
         btnTakeOut = parentView.findViewById(R.id.btn_take_out);
         ivDineIn = parentView.findViewById(R.id.iv_dine_in);
@@ -72,18 +89,6 @@ public class CheckoutController {
 
         btnCloseOrder = parentView.findViewById(R.id.btn_close_order);
         btnPlaceOrder = parentView.findViewById(R.id.btn_place_order);
-
-        View.OnClickListener customerEditListener = v -> showEditCustomerDialog();
-
-        if (tvCustomerName != null) {
-            TooltipCompat.setTooltipText(tvCustomerName, "Edit Customer Name");
-            tvCustomerName.setOnClickListener(customerEditListener);
-        }
-
-        if (btnEditCustomer != null) {
-            TooltipCompat.setTooltipText(btnEditCustomer, "Edit Customer Name");
-            btnEditCustomer.setOnClickListener(customerEditListener);
-        }
 
         if (btnDineIn != null) {
             btnDineIn.setOnClickListener(v -> setOrderTypeSelection("Dine In"));
@@ -109,7 +114,12 @@ public class CheckoutController {
                 if (tvDiscountLabel != null) {
                     tvDiscountLabel.setText("Add discount");
                 }
+                if (tvCustomerName != null) {
+                    tvCustomerName.setText("");
+                }
                 refreshOrderTotals();
+                refreshCartList();
+                updateOrderIdDisplay();
                 Toast.makeText(activity, "Order cancelled", Toast.LENGTH_SHORT).show();
             });
         }
@@ -120,6 +130,13 @@ public class CheckoutController {
         }
 
         refreshOrderTotals();
+    }
+
+    private void updateOrderIdDisplay() {
+        TextView tvOrderId = activity.findViewById(R.id.tv_order_id);
+        if (tvOrderId != null) {
+            tvOrderId.setText("#" + OrderSequenceManager.getNextOrderId(activity));
+        }
     }
 
     private void setOrderTypeSelection(String type) {
@@ -181,8 +198,8 @@ public class CheckoutController {
 
         EditText etName = dialogView.findViewById(R.id.et_dialog_customer_name);
         if (etName != null) {
-            etName.setText(tvCustomerName.getText().toString());
-            etName.setSelection(etName.getText().length());
+            etName.setText("");
+            etName.setHint("Enter customer name");
             etName.requestFocus();
             etName.post(() -> {
                 InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -462,25 +479,55 @@ public class CheckoutController {
             });
         }
 
-        View btnCash100 = dialogView.findViewById(R.id.btn_cash_100);
+        Button btnCash100 = dialogView.findViewById(R.id.btn_cash_100);
+        Button btnCash500 = dialogView.findViewById(R.id.btn_cash_500);
+        Button btnCash1000 = dialogView.findViewById(R.id.btn_cash_1000);
+        Button btnExact = dialogView.findViewById(R.id.btn_exact_payment);
+
+        Button[] presetButtons = new Button[]{btnCash100, btnCash500, btnCash1000, btnExact};
+
+        java.util.function.Consumer<Button> highlightButton = (selected) -> {
+            for (Button b : presetButtons) {
+                if (b == null) continue;
+                if (b instanceof com.google.android.material.button.MaterialButton) {
+                    com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) b;
+                    if (b == selected) {
+                        mb.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#0F7648")));
+                        mb.setTextColor(Color.parseColor("#0F7648"));
+                    } else {
+                        mb.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#D1D5DB")));
+                        mb.setTextColor(Color.parseColor("#374151"));
+                    }
+                }
+            }
+        };
+
         if (btnCash100 != null && etCashReceived != null) {
-            btnCash100.setOnClickListener(v -> etCashReceived.setText("100.00"));
+            btnCash100.setOnClickListener(v -> {
+                etCashReceived.setText("100.00");
+                highlightButton.accept(btnCash100);
+            });
         }
 
-        View btnCash500 = dialogView.findViewById(R.id.btn_cash_500);
         if (btnCash500 != null && etCashReceived != null) {
-            btnCash500.setOnClickListener(v -> etCashReceived.setText("500.00"));
+            btnCash500.setOnClickListener(v -> {
+                etCashReceived.setText("500.00");
+                highlightButton.accept(btnCash500);
+            });
         }
 
-        View btnCash1000 = dialogView.findViewById(R.id.btn_cash_1000);
         if (btnCash1000 != null && etCashReceived != null) {
-            btnCash1000.setOnClickListener(v -> etCashReceived.setText("1000.00"));
+            btnCash1000.setOnClickListener(v -> {
+                etCashReceived.setText("1000.00");
+                highlightButton.accept(btnCash1000);
+            });
         }
 
-        View btnExact = dialogView.findViewById(R.id.btn_exact_payment);
         if (btnExact != null && etCashReceived != null) {
-            btnExact.setOnClickListener(v ->
-                    etCashReceived.setText(String.format(Locale.US, "%.2f", orderTotal)));
+            btnExact.setOnClickListener(v -> {
+                etCashReceived.setText(String.format(Locale.US, "%.2f", orderTotal));
+                highlightButton.accept(btnExact);
+            });
         }
 
         View btnConfirm = dialogView.findViewById(R.id.btn_confirm_payment);
@@ -508,7 +555,9 @@ public class CheckoutController {
                 }
 
                 String orderId = "#" + OrderSequenceManager.getNextOrderId(activity);
-                String customerName = tvCustomerName != null ? tvCustomerName.getText().toString().trim() : "Walk-in";
+                String rawCustomerName = tvCustomerName != null ? tvCustomerName.getText().toString().trim() : "";
+                String customerName = rawCustomerName.isEmpty() ? "Walk-in" : rawCustomerName;
+
                 Order newOrder = Order.fromCart(orderId, customerName, dialogOrderType[0], "Cash", cartItems);
                 PosStorageManager.getInstance().addOrder(newOrder);
 
@@ -519,14 +568,110 @@ public class CheckoutController {
                 if (tvDiscountLabel != null) {
                     tvDiscountLabel.setText("Add discount");
                 }
+                if (tvCustomerName != null) {
+                    tvCustomerName.setText("");
+                }
                 refreshOrderTotals();
+                refreshCartList();
+                updateOrderIdDisplay();
 
                 dialog.dismiss();
-                Toast.makeText(activity, "Payment confirmed · Order " + orderId + " · Change: " + formatPeso(change), Toast.LENGTH_LONG).show();
+
+                new AlertDialog.Builder(activity)
+                        .setTitle("Transaction Successful")
+                        .setMessage("Order ID: " + orderId +
+                                "\nCustomer: " + customerName +
+                                "\nTotal Amount: " + formatPeso(orderTotal) +
+                                "\nCash Received: " + formatPeso(received) +
+                                "\n\nChange: " + formatPeso(change))
+                        .setPositiveButton("Done", (dialog1, which) -> dialog1.dismiss())
+                        .show();
             });
         }
 
         dialog.show();
+    }
+
+    public void bindCartList(View parentView) {
+        refreshCartList();
+    }
+
+    public void refreshCartList() {
+        RecyclerView rvCart = activity.findViewById(R.id.recycler_cart_items);
+        TextView tvNoItem = activity.findViewById(R.id.tv_no_item);
+
+        currentSubtotal = 0.0;
+        for (CartItem item : cartItems) {
+            if (item != null) {
+                currentSubtotal += item.getLineSubtotal();
+            }
+        }
+        refreshOrderTotals();
+
+        if (cartItems.isEmpty()) {
+            if (rvCart != null) rvCart.setVisibility(View.GONE);
+            if (tvNoItem != null) tvNoItem.setVisibility(View.VISIBLE);
+        } else {
+            if (rvCart != null) rvCart.setVisibility(View.VISIBLE);
+            if (tvNoItem != null) tvNoItem.setVisibility(View.GONE);
+        }
+
+        if (rvCart == null) return;
+
+        rvCart.setLayoutManager(new LinearLayoutManager(activity));
+        rvCart.setAdapter(new RecyclerView.Adapter<>() {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull android.view.ViewGroup parent, int viewType) {
+                View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_pos_cart_row, parent, false);
+                return new RecyclerView.ViewHolder(view) {};
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                CartItem item = cartItems.get(position);
+                View v = holder.itemView;
+
+                TextView tvName = v.findViewById(R.id.tv_checkout_item_name);
+                TextView tvPrice = v.findViewById(R.id.tv_checkout_item_price);
+                TextView tvQty = v.findViewById(R.id.tv_checkout_item_qty);
+                View btnPlus = v.findViewById(R.id.btn_checkout_qty_plus);
+                View btnMinus = v.findViewById(R.id.btn_checkout_qty_minus);
+
+                if (tvName != null && item.getProduct() != null) {
+                    tvName.setText(item.getProduct().getName());
+                }
+                if (tvPrice != null) {
+                    tvPrice.setText(formatPeso(item.getLineSubtotal()));
+                }
+                if (tvQty != null) {
+                    tvQty.setText(String.valueOf(item.getQuantity()));
+                }
+
+                if (btnPlus != null) {
+                    btnPlus.setOnClickListener(v1 -> {
+                        item.setQuantity(item.getQuantity() + 1);
+                        refreshCartList();
+                    });
+                }
+
+                if (btnMinus != null) {
+                    btnMinus.setOnClickListener(v1 -> {
+                        if (item.getQuantity() > 1) {
+                            item.setQuantity(item.getQuantity() - 1);
+                        } else {
+                            cartItems.remove(position);
+                        }
+                        refreshCartList();
+                    });
+                }
+            }
+
+            @Override
+            public int getItemCount() {
+                return cartItems.size();
+            }
+        });
     }
 
     private String formatPeso(double amount) {

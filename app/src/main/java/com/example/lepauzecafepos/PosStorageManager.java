@@ -1,5 +1,7 @@
 package com.example.lepauzecafepos;
 
+import android.util.Log;
+
 import com.example.lepauzecafepos.model.CashMovement;
 import com.example.lepauzecafepos.model.CashierUser;
 import com.example.lepauzecafepos.model.CustomizationGroup;
@@ -7,6 +9,7 @@ import com.example.lepauzecafepos.model.Order;
 import com.example.lepauzecafepos.model.PosExpenseRecord;
 import com.example.lepauzecafepos.model.Product;
 import com.example.lepauzecafepos.model.ShiftSession;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +46,100 @@ public class PosStorageManager {
         activeShift.currentSales = 7376.50;
         activeShift.transactionCount = 23;
         activeShift.cashSales = 4253.00;
+
+        // Fetch products and orders from Firestore
+        fetchProductsFromFirestore();
+        fetchOrdersFromFirestore();
+        listenToOrdersFromFirestore();
+    }
+
+    private void fetchOrdersFromFirestore() {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("orders")
+                    .get()
+                    .addOnSuccessListener(queryDocumentSnapshots -> {
+                        if (queryDocumentSnapshots != null) {
+                            for (com.google.firebase.firestore.DocumentSnapshot doc : queryDocumentSnapshots) {
+                                Order o = doc.toObject(Order.class);
+                                if (o != null) {
+                                    boolean exists = false;
+                                    for (Order existing : orders) {
+                                        if (existing.getOrderId() != null && existing.getOrderId().equals(o.getOrderId())) {
+                                            exists = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!exists) {
+                                        orders.add(o);
+                                    }
+                                }
+                            }
+                        }
+                    })
+                    .addOnFailureListener(e -> Log.e("PosStorageManager", "Failed to fetch orders from Firestore", e));
+        } catch (Exception e) {
+            Log.e("PosStorageManager", "Error in fetchOrdersFromFirestore", e);
+        }
+    }
+
+    private void listenToOrdersFromFirestore() {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("orders")
+                    .addSnapshotListener((value, error) -> {
+                        if (error != null) return;
+                        if (value != null) {
+                            for (com.google.firebase.firestore.DocumentChange dc : value.getDocumentChanges()) {
+                                if (dc.getType() == com.google.firebase.firestore.DocumentChange.Type.ADDED) {
+                                    Order o = dc.getDocument().toObject(Order.class);
+                                    if (o != null) {
+                                        boolean exists = false;
+                                        for (Order existing : orders) {
+                                            if (existing.getOrderId() != null && existing.getOrderId().equals(o.getOrderId())) {
+                                                exists = true;
+                                                break;
+                                            }
+                                        }
+                                        if (!exists) {
+                                            orders.add(0, o);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+        } catch (Exception ignored) {}
+    }
+
+    private void fetchProductsFromFirestore() {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("products")
+                    .get()
+                    .addOnSuccessListener(queryDocumentSnapshots -> {
+                        if (queryDocumentSnapshots != null) {
+                            for (com.google.firebase.firestore.DocumentSnapshot doc : queryDocumentSnapshots) {
+                                Product p = doc.toObject(Product.class);
+                                if (p != null) {
+                                    boolean exists = false;
+                                    for (Product existing : products) {
+                                        if (existing.getId() != null && existing.getId().equals(p.getId())) {
+                                            exists = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!exists) {
+                                        products.add(p);
+                                    }
+                                }
+                            }
+                        }
+                    })
+                    .addOnFailureListener(e -> Log.e("PosStorageManager", "Failed to fetch products from Firestore", e));
+        } catch (Exception e) {
+            Log.e("PosStorageManager", "Error in fetchProductsFromFirestore", e);
+        }
     }
 
     public static synchronized PosStorageManager getInstance() {
@@ -61,6 +158,15 @@ public class PosStorageManager {
             orders.add(0, order);
             if (activeShift != null && activeShift.isActive) {
                 activeShift.recordSale(order.getTotalAmount(), "Cash".equalsIgnoreCase(order.getPaymentMethod()));
+            }
+            // Sync to Firebase Firestore
+            try {
+                FirebaseFirestore db = FirebaseFirestore.getInstance();
+                db.collection("orders").document(order.getOrderId()).set(order)
+                        .addOnSuccessListener(aVoid -> Log.d("PosStorageManager", "Order synced to Firestore: " + order.getOrderId()))
+                        .addOnFailureListener(e -> Log.e("PosStorageManager", "Failed to sync order to Firestore", e));
+            } catch (Exception e) {
+                Log.e("PosStorageManager", "Error accessing Firestore", e);
             }
         }
     }
@@ -115,7 +221,25 @@ public class PosStorageManager {
 
     public void addProduct(Product p) {
         if (p != null) {
-            products.add(p);
+            boolean alreadyExists = false;
+            for (Product existing : products) {
+                if (existing.getId() != null && existing.getId().equals(p.getId())) {
+                    alreadyExists = true;
+                    break;
+                }
+            }
+            if (!alreadyExists) {
+                products.add(p);
+            }
+            // Sync to Firebase Firestore
+            try {
+                FirebaseFirestore db = FirebaseFirestore.getInstance();
+                db.collection("products").document(p.getId()).set(p)
+                        .addOnSuccessListener(aVoid -> Log.d("PosStorageManager", "Product synced to Firestore: " + p.getName()))
+                        .addOnFailureListener(e -> Log.e("PosStorageManager", "Failed to sync product to Firestore", e));
+            } catch (Exception e) {
+                Log.e("PosStorageManager", "Error accessing Firestore", e);
+            }
         }
     }
 

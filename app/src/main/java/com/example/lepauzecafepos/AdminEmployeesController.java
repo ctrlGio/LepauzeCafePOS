@@ -25,6 +25,7 @@ import com.google.android.material.button.MaterialButton;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +38,11 @@ public class AdminEmployeesController {
 
     private String selectedShiftFilter = "Active"; // "Active", "Closed", "All"
     private ShiftSession selectedDetailShift = null;
+
+    private int selectedHoursRange = 0; // 0=Today, 1=This week, 2=This month, 3=Pick dates
+    private long customHoursStart = 0L;
+    private long customHoursEnd = Long.MAX_VALUE;
+    private String customHoursDateText = "";
 
     public AdminEmployeesController(Activity activity, ViewGroup workspaceContainer) {
         this.activity = activity;
@@ -114,6 +120,54 @@ public class AdminEmployeesController {
             if (btnCsv != null) {
                 btnCsv.setOnClickListener(v -> Toast.makeText(activity, "Hours CSV downloaded", Toast.LENGTH_SHORT).show());
             }
+
+            MaterialButton btnHoursToday = rootView.findViewById(R.id.btn_hours_range_today);
+            MaterialButton btnHoursWeek = rootView.findViewById(R.id.btn_hours_range_week);
+            MaterialButton btnHoursMonth = rootView.findViewById(R.id.btn_hours_range_month);
+            MaterialButton btnHoursPick = rootView.findViewById(R.id.btn_hours_range_pick_dates);
+
+            if (btnHoursToday != null) btnHoursToday.setOnClickListener(v -> {
+                selectedHoursRange = 0;
+                updateHoursRangeStyles();
+                refreshHoursWorkspace();
+            });
+
+            if (btnHoursWeek != null) btnHoursWeek.setOnClickListener(v -> {
+                selectedHoursRange = 1;
+                updateHoursRangeStyles();
+                refreshHoursWorkspace();
+            });
+
+            if (btnHoursMonth != null) btnHoursMonth.setOnClickListener(v -> {
+                selectedHoursRange = 2;
+                updateHoursRangeStyles();
+                refreshHoursWorkspace();
+            });
+
+            if (btnHoursPick != null) btnHoursPick.setOnClickListener(v -> {
+                Calendar cal = Calendar.getInstance();
+                new android.app.DatePickerDialog(activity, (view, year, month, dayOfMonth) -> {
+                    Calendar chosen = Calendar.getInstance();
+                    chosen.set(year, month, dayOfMonth, 0, 0, 0);
+                    chosen.set(Calendar.MILLISECOND, 0);
+                    customHoursStart = chosen.getTimeInMillis();
+
+                    Calendar chosenEnd = Calendar.getInstance();
+                    chosenEnd.set(year, month, dayOfMonth, 23, 59, 59);
+                    chosenEnd.set(Calendar.MILLISECOND, 999);
+                    customHoursEnd = chosenEnd.getTimeInMillis();
+
+                    SimpleDateFormat sdf = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
+                    customHoursDateText = sdf.format(chosen.getTime());
+
+                    selectedHoursRange = 3;
+                    updateHoursRangeStyles();
+                    refreshHoursWorkspace();
+                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+            });
+
+            updateHoursRangeStyles();
+            refreshHoursWorkspace();
         } else if (activeTab == 2) {
             View tabTeam = rootView.findViewById(R.id.btn_shifts_tab_team);
             View tabHours = rootView.findViewById(R.id.btn_shifts_tab_hours);
@@ -509,5 +563,105 @@ public class AdminEmployeesController {
         long hours = totalMinutes / 60;
         long minutes = totalMinutes % 60;
         return hours + "h " + minutes + "m";
+    }
+
+    private void updateHoursRangeStyles() {
+        if (rootView == null) return;
+        MaterialButton btnToday = rootView.findViewById(R.id.btn_hours_range_today);
+        MaterialButton btnWeek = rootView.findViewById(R.id.btn_hours_range_week);
+        MaterialButton btnMonth = rootView.findViewById(R.id.btn_hours_range_month);
+        MaterialButton btnPick = rootView.findViewById(R.id.btn_hours_range_pick_dates);
+
+        MaterialButton[] buttons = new MaterialButton[]{btnToday, btnWeek, btnMonth, btnPick};
+        int activeGreen = Color.parseColor("#0F7648");
+        int neutralText = Color.parseColor("#111827");
+
+        for (int i = 0; i < buttons.length; i++) {
+            if (buttons[i] == null) continue;
+            boolean isActive = (i == selectedHoursRange);
+            buttons[i].setBackgroundTintList(ColorStateList.valueOf(isActive ? activeGreen : Color.TRANSPARENT));
+            buttons[i].setTextColor(isActive ? Color.WHITE : neutralText);
+            buttons[i].setTypeface(null, isActive ? Typeface.BOLD : Typeface.NORMAL);
+        }
+    }
+
+    private void refreshHoursWorkspace() {
+        if (rootView == null) return;
+        TextView tvHoursDateLabel = rootView.findViewById(R.id.tv_hours_selected_date_label);
+
+        long now = System.currentTimeMillis();
+        long start = 0L;
+        long end = Long.MAX_VALUE;
+
+        if (selectedHoursRange == 0) {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            start = cal.getTimeInMillis();
+            SimpleDateFormat sdf = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
+            if (tvHoursDateLabel != null) tvHoursDateLabel.setText(sdf.format(new Date()));
+        } else if (selectedHoursRange == 1) {
+            start = now - (7L * 24L * 60L * 60L * 1000L);
+            if (tvHoursDateLabel != null) tvHoursDateLabel.setText("This week");
+        } else if (selectedHoursRange == 2) {
+            start = now - (30L * 24L * 60L * 60L * 1000L);
+            if (tvHoursDateLabel != null) tvHoursDateLabel.setText("This month");
+        } else if (selectedHoursRange == 3) {
+            start = customHoursStart;
+            end = customHoursEnd;
+            if (tvHoursDateLabel != null && !customHoursDateText.isEmpty()) {
+                tvHoursDateLabel.setText(customHoursDateText);
+            }
+        }
+
+        List<ShiftSession> shiftLogs = PosStorageManager.getInstance().getShiftLogs();
+        ShiftSession activeShift = PosStorageManager.getInstance().getActiveShift();
+
+        List<ShiftSession> filteredShifts = new ArrayList<>();
+        if (activeShift != null && activeShift.startedAtMillis >= start && activeShift.startedAtMillis <= end) {
+            filteredShifts.add(activeShift);
+        }
+        for (ShiftSession s : shiftLogs) {
+            if (s != null && s.startedAtMillis >= start && s.startedAtMillis <= end) {
+                filteredShifts.add(s);
+            }
+        }
+
+        ViewGroup containerRows = rootView.findViewById(R.id.container_admin_hours_rows);
+        if (containerRows != null) {
+            containerRows.removeAllViews();
+            if (filteredShifts.isEmpty()) {
+                TextView tvEmpty = new TextView(activity);
+                tvEmpty.setText("No hours recorded for selected period.");
+                tvEmpty.setTextColor(Color.parseColor("#6B7280"));
+                tvEmpty.setPadding(20, 20, 20, 20);
+                containerRows.addView(tvEmpty);
+            } else {
+                for (ShiftSession shift : filteredShifts) {
+                    View rowView = LayoutInflater.from(activity).inflate(R.layout.item_admin_hours_row, containerRows, false);
+                    TextView tvAvatar = rowView.findViewById(R.id.tv_hours_row_avatar);
+                    TextView tvName = rowView.findViewById(R.id.tv_hours_row_name);
+                    TextView tvStarted = rowView.findViewById(R.id.tv_hours_row_started);
+                    TextView tvEnded = rowView.findViewById(R.id.tv_hours_row_ended);
+                    TextView tvHours = rowView.findViewById(R.id.tv_hours_row_hours);
+
+                    String initial = (shift.cashierName != null && !shift.cashierName.isEmpty()) ? shift.cashierName.substring(0, 1).toUpperCase(Locale.US) : "S";
+                    if (tvAvatar != null) tvAvatar.setText(initial);
+                    if (tvName != null) tvName.setText(shift.cashierName != null ? shift.cashierName : "Staff");
+                    if (tvStarted != null) tvStarted.setText(formatTime(shift.startedAtMillis));
+                    if (tvEnded != null) tvEnded.setText(shift.isActive ? "Still working" : formatTime(shift.endedAtMillis));
+                    if (tvHours != null) {
+                        long durationMillis = (shift.endedAtMillis > 0 ? shift.endedAtMillis : System.currentTimeMillis()) - shift.startedAtMillis;
+                        long hrs = durationMillis / (1000 * 60 * 60);
+                        long mins = (durationMillis / (1000 * 60)) % 60;
+                        tvHours.setText(hrs + "h " + mins + "m");
+                    }
+
+                    containerRows.addView(rowView);
+                }
+            }
+        }
     }
 }

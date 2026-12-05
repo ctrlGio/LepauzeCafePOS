@@ -15,6 +15,8 @@ import com.example.lepauzecafepos.model.PosExpenseRecord;
 import com.google.android.material.button.MaterialButton;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,6 +27,8 @@ public class AdminReportsController {
 
     private int activeTab = 0; // 0=Overview, 1=Sales, 2=Products, 3=Expenses, 4=Employees
     private int selectedRange = 0; // 0=Today, 1=Yesterday, 2=Week, 3=Month, 4=LastMonth, 5=Custom
+    private long customStartTime = 0L;
+    private long customEndTime = Long.MAX_VALUE;
 
     public AdminReportsController(Activity activity, View container) {
         this.activity = activity;
@@ -91,8 +95,23 @@ public class AdminReportsController {
         if (btnMonth != null) btnMonth.setOnClickListener(v -> setSelectedRange(3));
         if (btnLastMonth != null) btnLastMonth.setOnClickListener(v -> setSelectedRange(4));
         if (btnCustom != null) btnCustom.setOnClickListener(v -> {
-            setSelectedRange(5);
-            Toast.makeText(activity, "Custom date range selected", Toast.LENGTH_SHORT).show();
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            new android.app.DatePickerDialog(activity, (view, year, month, dayOfMonth) -> {
+                java.util.Calendar chosen = java.util.Calendar.getInstance();
+                chosen.set(year, month, dayOfMonth, 0, 0, 0);
+                chosen.set(java.util.Calendar.MILLISECOND, 0);
+                long start = chosen.getTimeInMillis();
+
+                java.util.Calendar chosenEnd = java.util.Calendar.getInstance();
+                chosenEnd.set(year, month, dayOfMonth, 23, 59, 59);
+                chosenEnd.set(java.util.Calendar.MILLISECOND, 999);
+                long end = chosenEnd.getTimeInMillis();
+
+                customStartTime = start;
+                customEndTime = end;
+                setSelectedRange(5);
+                Toast.makeText(activity, "Reports filtered for date: " + (month + 1) + "/" + dayOfMonth + "/" + year, Toast.LENGTH_SHORT).show();
+            }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show();
         });
 
         updateTabHighlightStyles();
@@ -161,10 +180,62 @@ public class AdminReportsController {
     }
 
     private void bindTabContentData(View tabView) {
-        if (activeTab == 0) {
-            List<Order> orders = PosStorageManager.getInstance().getOrders();
-            List<PosExpenseRecord> expenses = PosStorageManager.getInstance().getExpenses();
+        long startTime = 0L;
+        long endTime = Long.MAX_VALUE;
 
+        if (selectedRange == 0) { // Today
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            startTime = cal.getTimeInMillis();
+        } else if (selectedRange == 1) { // Yesterday
+            Calendar cal = Calendar.getInstance();
+            cal.add(Calendar.DAY_OF_YEAR, -1);
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            startTime = cal.getTimeInMillis();
+
+            Calendar calEnd = Calendar.getInstance();
+            calEnd.setTimeInMillis(startTime);
+            calEnd.set(Calendar.HOUR_OF_DAY, 23);
+            calEnd.set(Calendar.MINUTE, 59);
+            calEnd.set(Calendar.SECOND, 59);
+            calEnd.set(Calendar.MILLISECOND, 999);
+            endTime = calEnd.getTimeInMillis();
+        } else if (selectedRange == 2) { // Week
+            startTime = System.currentTimeMillis() - (7L * 24L * 60L * 60L * 1000L);
+        } else if (selectedRange == 3) { // Month
+            startTime = System.currentTimeMillis() - (30L * 24L * 60L * 60L * 1000L);
+        } else if (selectedRange == 4) { // Last Month
+            startTime = System.currentTimeMillis() - (60L * 24L * 60L * 60L * 1000L);
+            endTime = System.currentTimeMillis() - (30L * 24L * 60L * 60L * 1000L);
+        } else if (selectedRange == 5) { // Custom
+            startTime = customStartTime;
+            endTime = customEndTime;
+        }
+
+        List<Order> allOrders = PosStorageManager.getInstance().getOrders();
+        List<PosExpenseRecord> allExpenses = PosStorageManager.getInstance().getExpenses();
+
+        List<Order> orders = new ArrayList<>();
+        for (Order o : allOrders) {
+            if (o != null && o.getCreatedAtMillis() >= startTime && o.getCreatedAtMillis() <= endTime) {
+                orders.add(o);
+            }
+        }
+
+        List<PosExpenseRecord> expenses = new ArrayList<>();
+        for (PosExpenseRecord exp : allExpenses) {
+            if (exp != null && exp.getTimestampMillis() >= startTime && exp.getTimestampMillis() <= endTime) {
+                expenses.add(exp);
+            }
+        }
+
+        if (activeTab == 0) {
             double totalSales = 0.0;
             for (Order o : orders) {
                 if (o != null) totalSales += o.getTotalAmount();
@@ -193,6 +264,63 @@ public class AdminReportsController {
             PesoBreakdownDonutView donutView = tabView.findViewById(R.id.donut_reports_peso_breakdown);
             if (donutView != null) {
                 donutView.setAmounts(Math.max(0.0, net), totalExpenses);
+            }
+        } else if (activeTab == 1) { // Sales Tab
+            double totalSales = 0.0;
+            int orderCount = orders.size();
+            double dineInTotal = 0.0;
+            int dineInCount = 0;
+            double takeOutTotal = 0.0;
+            int takeOutCount = 0;
+
+            for (Order o : orders) {
+                if (o == null) continue;
+                totalSales += o.getTotalAmount();
+                if ("Take Out".equalsIgnoreCase(o.getOrderType())) {
+                    takeOutTotal += o.getTotalAmount();
+                    takeOutCount++;
+                } else {
+                    dineInTotal += o.getTotalAmount();
+                    dineInCount++;
+                }
+            }
+
+            double avgSale = orderCount > 0 ? (totalSales / orderCount) : 0.0;
+
+            TextView tvSalesTotal = tabView.findViewById(R.id.tv_reports_sales_total);
+            if (tvSalesTotal != null) tvSalesTotal.setText(formatPeso(totalSales));
+
+            TextView tvSalesCount = tabView.findViewById(R.id.tv_reports_sales_count);
+            if (tvSalesCount != null) tvSalesCount.setText(String.valueOf(orderCount));
+
+            TextView tvSalesAverage = tabView.findViewById(R.id.tv_reports_sales_average);
+            if (tvSalesAverage != null) tvSalesAverage.setText(formatPeso(avgSale));
+
+            TextView tvSalesDiscounts = tabView.findViewById(R.id.tv_reports_sales_discounts);
+            if (tvSalesDiscounts != null) tvSalesDiscounts.setText("₱0.00");
+
+            double dineInPct = orderCount > 0 ? (dineInCount * 100.0 / orderCount) : 0.0;
+            double takeOutPct = orderCount > 0 ? (takeOutCount * 100.0 / orderCount) : 0.0;
+
+            TextView tvDineIn = tabView.findViewById(R.id.tv_reports_sales_dine_in_summary);
+            if (tvDineIn != null) {
+                tvDineIn.setText(String.format(Locale.US, "Dine in · %.0f%%   —   ₱%.2f", dineInPct, dineInTotal));
+            }
+
+            TextView tvTakeOut = tabView.findViewById(R.id.tv_reports_sales_take_out_summary);
+            if (tvTakeOut != null) {
+                tvTakeOut.setText(String.format(Locale.US, "Take out · %.0f%%   —   ₱%.2f", takeOutPct, takeOutTotal));
+            }
+
+            SalesExpensesChartView salesChart = tabView.findViewById(R.id.chart_reports_sales_only);
+            if (salesChart != null) {
+                if (orders.isEmpty()) {
+                    salesChart.clearData();
+                } else {
+                    List<SalesExpensesChartView.DataPoint> points = new ArrayList<>();
+                    points.add(new SalesExpensesChartView.DataPoint("Period", totalSales, 0.0));
+                    salesChart.setDataPoints(points);
+                }
             }
         }
     }

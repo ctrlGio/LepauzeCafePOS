@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "169044612564",
+    "project_id": "lepauzecafepos",
+    "storage_bucket": "lepauzecafepos.firebasestorage.app"
+  },
+
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169044612564:android:553e84c93210acf95af241",
+        "android_client_info": {
+          "package_name": "com.example.lepauzecafepos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGSKfAANVjigaYxkkR8bS8XcKD0tiDQTI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

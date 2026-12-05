@@ -3,6 +3,7 @@ package com.example.lepauzecafepos;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -22,9 +23,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.example.lepauzecafepos.model.CartItem;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -77,6 +81,15 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
+
+        // --- Firebase test (delete after it works) ---
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        Map<String, Object> test = new HashMap<>();
+        test.put("message", "Hello from LePauze POS");
+        db.collection("test").add(test)
+                .addOnSuccessListener(ref -> Log.d("Firebase", "Saved: " + ref.getId()))
+                .addOnFailureListener(e -> Log.e("Firebase", "Failed", e));
+        // --- end test ---
 
         drawerLayout = findViewById(R.id.drawer_layout);
         leftMenuDrawer = findViewById(R.id.include_left_menu);
@@ -409,6 +422,17 @@ public class MainActivity extends AppCompatActivity {
         View catalogView = LayoutInflater.from(this)
                 .inflate(R.layout.view_pos_catalog, layoutCatalogContainer, false);
         layoutCatalogContainer.addView(catalogView);
+
+        PosCatalogController catalogController = new PosCatalogController(this, cartItems, () -> {
+            if (checkoutController != null) {
+                checkoutController.refreshCartList();
+            }
+        });
+        catalogController.bindCatalog(catalogView);
+
+        if (checkoutController != null) {
+            checkoutController.bindCartList(findViewById(R.id.include_checkout_sidebar));
+        }
     }
 
     private void switchCashier() {
